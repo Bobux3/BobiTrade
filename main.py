@@ -602,7 +602,8 @@ def poe2db_url(item, base: str | None = None) -> str:
     return f"https://poe2db.tw/us/{urllib.parse.quote(slug)}"
 
 
-UPDATE_URL = "https://api.github.com/repos/Bobux3/BobiTrade/releases/latest"
+UPDATE_URL = "https://raw.githubusercontent.com/Bobux3/BobiTrade/main/version.json"
+UPDATE_PAGE = "https://github.com/Bobux3/BobiTrade"
 
 
 def parse_version(v: str) -> tuple | None:
@@ -611,18 +612,18 @@ def parse_version(v: str) -> tuple | None:
 
 
 def check_update(bridge) -> None:
-    """Raz przy starcie i raz na dobę: 1 zapytanie do GitHuba o najnowsze wydanie (nic do GGG)."""
+    """Przy starcie i raz na dobę: 1 zapytanie o version.json w repo BobiTrade na GitHubie (nic do GGG)."""
     try:
         import requests
-        r = requests.get(UPDATE_URL, timeout=10, headers={"Accept": "application/vnd.github+json",
-                                                           "User-Agent": "BobiTrade update check"})
+        r = requests.get(UPDATE_URL, timeout=10, headers={"User-Agent": "BobiTrade update check"})
         if not r.ok:
             return
         data = r.json()
-        tag, url = data.get("tag_name", ""), data.get("html_url", "")
-        new, cur = parse_version(tag), parse_version(APP_VERSION)
-        if new and cur and new > cur and url.startswith("https://github.com/"):
-            bridge.update_found.emit(tag.lstrip("v"), url)
+        ver = str(data.get("version", ""))
+        url = str(data.get("url") or UPDATE_PAGE)
+        new, cur = parse_version(ver), parse_version(APP_VERSION)
+        if new and cur and new > cur and url.startswith("https://github.com/Bobux3/BobiTrade"):
+            bridge.update_found.emit(ver, url)
     except Exception:  # noqa: BLE001
         pass  # brak sieci: spróbujemy jutro
 
