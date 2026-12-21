@@ -1,0 +1,85 @@
+{
+ "_info": "Waystone mod check for Bobu's build (phys crit spells, Mind over Matter + Eldritch Battery, Pin, Vulnerability). Mod list from poe2db.tw/us/Waystones (Waystones Mods), 2026-12-20. level: danger = red, warn = orange, ok = grey. Edit freely; 'pattern' is a regex matched against each line of the copied waystone.",
+ "mods": [
+  {
+   "pattern": "less Recovery Rate of Life and Energy Shield",
+   "level": "danger",
+   "note": "Less ES recovery: your Energy Shield (Eldritch Battery) and life refill slower."
+  },
+  {
+   "pattern": "maximum Player Resistances",
+   "level": "danger",
+   "note": "Lower max resistances: your cold res is already the weak spot."
+  },
+  {
+   "pattern": "reduced Extra Damage from Critical Hits",
+   "level": "danger",
+   "note": "Your damage is crit-based: Eternal Screams and Bonestorm hit noticeably weaker."
+  },
+  {
+   "pattern": "Monster Damage Penetrates .* Elemental Resistances",
+   "level": "warn",
+   "note": "Elemental hits ignore part of your resistances."
+  },
+  {
+   "pattern": "increased Critical Hit Chance",
+   "level": "warn",
+   "note": "Monster crits: big single hits vs your mana pool (MoM)."
+  },
+  {
+   "pattern": "less effect of Curses on Monsters",
+   "level": "warn",
+   "note": "Weaker Vulnerability, so armour breaks slower (Uruk's stacks)."
+  },
+  {
+   "pattern": "increased Stun Threshold",
+   "level": "warn",
+   "note": "Higher stun threshold: may slow your Pin buildup (not confirmed on poe2db)."
+  },
+  {
+   "pattern": "Monsters are Armoured",
+   "level": "warn",
+   "note": "Armoured monsters take less physical damage until armour is broken."
+  },
+  {
+   "pattern": "of maximum Life as Extra maximum Energy Shield",
+   "level": "warn",
+   "note": "Monsters are tankier (extra Energy Shield)."
+  },
+  {
+   "pattern": "more Monster Life",
+   "level": "warn",
+   "note": "Monsters are tankier."
+  },
+  {
+   "pattern": "fire \\d+ additional Projectiles",
+   "level": "warn",
+   "note": "Many more projectiles flying at you."
+  },
+  {
+   "pattern": "Players are periodically Cursed with Enfeeble",
+   "level": "warn",
+   "note": "Enfeeble: you deal less damage."
+  },
+  {
+   "pattern": "Players are periodically Cursed with Temporal Chains",
+   "level": "warn",
+   "note": "Temporal Chains: you act slower."
+  },
+  {
+   "pattern": "Players are periodically Cursed with Elemental Weakness",
+   "level": "warn",
+   "note": "Elemental Weakness: lower resistances."
+  },
+  {
+   "pattern": "Monster Elemental Resistances",
+   "level": "ok",
+   "note": "Harmless for you: your damage is physical."
+  },
+  {
+   "pattern": "Monsters Break Armour",
+   "level": "ok",
+   "note": "Harmless for you: you don't rely on armour."
+  }
+ ]
+}

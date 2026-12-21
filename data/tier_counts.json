@@ -1,0 +1,1101 @@
+{
+"source": "poe2db.tw ModifiersCalc, 2026-12-19 (patch 1.0)",
+"note": "klucz: 1=prefix,2=suffix | szablon modu; warto\u015b\u0107: liczba tier\u00f3w na klasie (T1 = najlepszy)",
+"tiers": {
+"2|# to Dexterity": {
+"Claws": 8,
+"Daggers": 8,
+"One_Hand_Swords": 8,
+"Spears": 8,
+"Bows": 8,
+"Two_Hand_Swords": 8,
+"Quarterstaves": 8,
+"Crossbows": 8,
+"Traps": 8,
+"Amulets": 8,
+"Rings": 8,
+"Gloves": 9,
+"Boots": 8,
+"Body_Armours": 8,
+"Helmets": 8,
+"Quivers": 8,
+"Targes": 8,
+"Bucklers": 8
+},
+"2|#% reduced Attribute Requirements": {
+"Claws": 5,
+"Daggers": 5,
+"Wands": 5,
+"One_Hand_Swords": 5,
+"One_Hand_Axes": 5,
+"One_Hand_Maces": 5,
+"Sceptres": 5,
+"Spears": 5,
+"Flails": 5,
+"Bows": 5,
+"Staves": 5,
+"Two_Hand_Swords": 5,
+"Two_Hand_Axes": 5,
+"Two_Hand_Maces": 5,
+"Quarterstaves": 5,
+"Crossbows": 5,
+"Traps": 5,
+"Talismans": 5,
+"Gloves": 5,
+"Boots": 5,
+"Body_Armours": 5,
+"Helmets": 5,
+"Tower_Shields": 5,
+"Targes": 5,
+"Bucklers": 5,
+"Crest_Shields": 5,
+"Foci": 5
+},
+"1|Adds # to # Physical Damage": {
+"Claws": 9,
+"Daggers": 9,
+"One_Hand_Swords": 9,
+"One_Hand_Axes": 9,
+"One_Hand_Maces": 9,
+"Spears": 9,
+"Flails": 9,
+"Bows": 9,
+"Two_Hand_Swords": 9,
+"Two_Hand_Axes": 9,
+"Two_Hand_Maces": 9,
+"Quarterstaves": 9,
+"Crossbows": 9,
+"Traps": 9,
+"Talismans": 9
+},
+"1|Adds # to # Fire Damage": {
+"Claws": 10,
+"Daggers": 10,
+"One_Hand_Swords": 10,
+"One_Hand_Axes": 10,
+"One_Hand_Maces": 10,
+"Spears": 10,
+"Flails": 10,
+"Bows": 10,
+"Two_Hand_Swords": 10,
+"Two_Hand_Axes": 10,
+"Two_Hand_Maces": 10,
+"Quarterstaves": 10,
+"Crossbows": 10,
+"Traps": 10,
+"Talismans": 10
+},
+"1|Adds # to # Cold Damage": {
+"Claws": 10,
+"Daggers": 10,
+"One_Hand_Swords": 10,
+"One_Hand_Axes": 10,
+"One_Hand_Maces": 10,
+"Spears": 10,
+"Flails": 10,
+"Bows": 10,
+"Two_Hand_Swords": 10,
+"Two_Hand_Axes": 10,
+"Two_Hand_Maces": 10,
+"Quarterstaves": 10,
+"Crossbows": 10,
+"Traps": 10,
+"Talismans": 10
+},
+"1|Adds # to # Lightning Damage": {
+"Claws": 10,
+"Daggers": 10,
+"One_Hand_Swords": 10,
+"One_Hand_Axes": 10,
+"One_Hand_Maces": 10,
+"Spears": 10,
+"Flails": 10,
+"Bows": 10,
+"Two_Hand_Swords": 10,
+"Two_Hand_Axes": 10,
+"Two_Hand_Maces": 10,
+"Quarterstaves": 10,
+"Crossbows": 10,
+"Traps": 10,
+"Talismans": 10
+},
+"1|#% increased Physical Damage": {
+"Claws": 8,
+"Daggers": 8,
+"One_Hand_Swords": 8,
+"One_Hand_Axes": 8,
+"One_Hand_Maces": 8,
+"Spears": 8,
+"Flails": 8,
+"Bows": 8,
+"Two_Hand_Swords": 8,
+"Two_Hand_Axes": 8,
+"Two_Hand_Maces": 8,
+"Quarterstaves": 8,
+"Crossbows": 8,
+"Traps": 8,
+"Talismans": 8
+},
+"1|# to Accuracy Rating": {
+"Claws": 9,
+"Daggers": 9,
+"One_Hand_Swords": 9,
+"One_Hand_Axes": 9,
+"One_Hand_Maces": 9,
+"Spears": 9,
+"Flails": 9,
+"Bows": 10,
+"Two_Hand_Swords": 9,
+"Two_Hand_Axes": 9,
+"Two_Hand_Maces": 9,
+"Quarterstaves": 9,
+"Crossbows": 10,
+"Traps": 10,
+"Talismans": 9,
+"Amulets": 8,
+"Rings": 8,
+"Gloves": 9,
+"Helmets": 9,
+"Quivers": 9
+},
+"2|# to Level of all Melee Skills": {
+"Claws": 4,
+"Daggers": 4,
+"One_Hand_Swords": 4,
+"One_Hand_Axes": 4,
+"One_Hand_Maces": 4,
+"Spears": 4,
+"Flails": 4,
+"Two_Hand_Swords": 4,
+"Two_Hand_Axes": 4,
+"Two_Hand_Maces": 4,
+"Quarterstaves": 4,
+"Talismans": 4,
+"Amulets": 3,
+"Gloves": 2
+},
+"2|Leeches #% of Physical Damage as Life": {
+"Claws": 4,
+"Daggers": 4,
+"One_Hand_Swords": 4,
+"One_Hand_Axes": 4,
+"One_Hand_Maces": 4,
+"Spears": 4,
+"Flails": 4,
+"Bows": 4,
+"Two_Hand_Swords": 4,
+"Two_Hand_Axes": 4,
+"Two_Hand_Maces": 4,
+"Quarterstaves": 4,
+"Crossbows": 4,
+"Traps": 4,
+"Talismans": 4
+},
+"2|Leeches #% of Physical Damage as Mana": {
+"Claws": 4,
+"Daggers": 4,
+"One_Hand_Swords": 4,
+"One_Hand_Axes": 4,
+"One_Hand_Maces": 4,
+"Spears": 4,
+"Flails": 4,
+"Bows": 4,
+"Two_Hand_Swords": 4,
+"Two_Hand_Axes": 4,
+"Two_Hand_Maces": 4,
+"Quarterstaves": 4,
+"Crossbows": 4,
+"Traps": 4,
+"Talismans": 4
+},
+"2|Gain # Life per enemy killed": {
+"Claws": 8,
+"Daggers": 8,
+"Wands": 8,
+"One_Hand_Swords": 8,
+"One_Hand_Axes": 8,
+"One_Hand_Maces": 8,
+"Spears": 8,
+"Flails": 8,
+"Bows": 8,
+"Staves": 8,
+"Two_Hand_Swords": 8,
+"Two_Hand_Axes": 8,
+"Two_Hand_Maces": 8,
+"Quarterstaves": 8,
+"Crossbows": 8,
+"Traps": 8,
+"Talismans": 8,
+"Rings": 6,
+"Gloves": 8,
+"Quivers": 6
+},
+"2|Gain # Mana per enemy killed": {
+"Claws": 8,
+"Daggers": 8,
+"Wands": 8,
+"One_Hand_Swords": 8,
+"One_Hand_Axes": 8,
+"One_Hand_Maces": 8,
+"Spears": 8,
+"Flails": 8,
+"Bows": 8,
+"Staves": 8,
+"Two_Hand_Swords": 8,
+"Two_Hand_Axes": 8,
+"Two_Hand_Maces": 8,
+"Quarterstaves": 8,
+"Crossbows": 8,
+"Traps": 8,
+"Talismans": 8,
+"Rings": 6,
+"Gloves": 8,
+"Quivers": 6
+},
+"2|Grants # Life per Enemy Hit": {
+"Claws": 4,
+"Daggers": 4,
+"One_Hand_Swords": 4,
+"One_Hand_Axes": 4,
+"One_Hand_Maces": 4,
+"Spears": 4,
+"Flails": 4,
+"Bows": 4,
+"Two_Hand_Swords": 4,
+"Two_Hand_Axes": 4,
+"Two_Hand_Maces": 4,
+"Quarterstaves": 4,
+"Crossbows": 4,
+"Traps": 4,
+"Talismans": 4
+},
+"2|#% increased Attack Speed": {
+"Claws": 8,
+"Daggers": 8,
+"One_Hand_Swords": 8,
+"One_Hand_Axes": 8,
+"One_Hand_Maces": 8,
+"Spears": 8,
+"Flails": 8,
+"Bows": 5,
+"Two_Hand_Swords": 8,
+"Two_Hand_Axes": 8,
+"Two_Hand_Maces": 8,
+"Quarterstaves": 8,
+"Crossbows": 5,
+"Traps": 5,
+"Talismans": 8,
+"Gloves": 4,
+"Quivers": 4
+},
+"2|#% increased Critical Hit Chance": {
+"Claws": 6,
+"Daggers": 6,
+"One_Hand_Swords": 6,
+"One_Hand_Axes": 6,
+"One_Hand_Maces": 6,
+"Spears": 6,
+"Flails": 6,
+"Bows": 6,
+"Two_Hand_Swords": 6,
+"Two_Hand_Axes": 6,
+"Two_Hand_Maces": 6,
+"Quarterstaves": 6,
+"Crossbows": 6,
+"Traps": 6,
+"Talismans": 6,
+"Amulets": 6,
+"Gloves": 5,
+"Helmets": 5
+},
+"2|#% to Critical Damage Bonus": {
+"Claws": 6,
+"Daggers": 6,
+"One_Hand_Swords": 6,
+"One_Hand_Axes": 6,
+"One_Hand_Maces": 6,
+"Spears": 6,
+"Flails": 6,
+"Bows": 6,
+"Two_Hand_Swords": 6,
+"Two_Hand_Axes": 6,
+"Two_Hand_Maces": 6,
+"Quarterstaves": 6,
+"Crossbows": 6,
+"Traps": 6,
+"Talismans": 6
+},
+"2|# to Accuracy Rating": {
+"Claws": 3,
+"Daggers": 3,
+"One_Hand_Swords": 3,
+"One_Hand_Axes": 3,
+"One_Hand_Maces": 3,
+"Spears": 3,
+"Flails": 3,
+"Bows": 3,
+"Two_Hand_Swords": 3,
+"Two_Hand_Axes": 3,
+"Two_Hand_Maces": 3,
+"Quarterstaves": 3,
+"Crossbows": 3,
+"Traps": 3,
+"Talismans": 3,
+"Helmets": 3
+},
+"2|#% increased Light Radius": {
+"Claws": 3,
+"Daggers": 3,
+"Wands": 3,
+"One_Hand_Swords": 3,
+"One_Hand_Axes": 3,
+"One_Hand_Maces": 3,
+"Sceptres": 3,
+"Spears": 3,
+"Flails": 3,
+"Bows": 3,
+"Staves": 3,
+"Two_Hand_Swords": 3,
+"Two_Hand_Axes": 3,
+"Two_Hand_Maces": 3,
+"Quarterstaves": 3,
+"Crossbows": 3,
+"Traps": 3,
+"Talismans": 3,
+"Rings": 3,
+"Helmets": 3
+},
+"2|Causes #% increased Stun Buildup": {
+"Claws": 6,
+"Daggers": 6,
+"One_Hand_Swords": 6,
+"One_Hand_Axes": 6,
+"One_Hand_Maces": 6,
+"Spears": 6,
+"Flails": 6,
+"Two_Hand_Swords": 6,
+"Two_Hand_Axes": 6,
+"Two_Hand_Maces": 6,
+"Quarterstaves": 6,
+"Talismans": 6
+},
+"1|#% increased Elemental Damage with Attacks": {
+"Claws": 6,
+"Daggers": 6,
+"One_Hand_Swords": 6,
+"One_Hand_Axes": 6,
+"One_Hand_Maces": 6,
+"Spears": 6,
+"Flails": 6,
+"Bows": 6,
+"Two_Hand_Swords": 6,
+"Two_Hand_Axes": 6,
+"Two_Hand_Maces": 6,
+"Quarterstaves": 6,
+"Crossbows": 6,
+"Traps": 6,
+"Talismans": 6
+},
+"2|# to Intelligence": {
+"Daggers": 8,
+"Wands": 8,
+"Sceptres": 8,
+"Flails": 8,
+"Staves": 8,
+"Quarterstaves": 8,
+"Traps": 8,
+"Talismans": 8,
+"Amulets": 8,
+"Rings": 8,
+"Gloves": 8,
+"Boots": 8,
+"Body_Armours": 8,
+"Helmets": 9,
+"Crest_Shields": 8,
+"Foci": 8
+},
+"2|#% increased Magnitude of Damaging Ailments you inflict": {
+"Daggers": 2,
+"One_Hand_Swords": 2,
+"Spears": 2,
+"Bows": 2,
+"Two_Hand_Swords": 2,
+"Crossbows": 2
+},
+"2|# to Shade Limit": {
+"Daggers": 1
+},
+"2|# to Maximum Darkness": {
+"Daggers": 2
+},
+"1|# to maximum Mana": {
+"Wands": 11,
+"Sceptres": 11,
+"Staves": 11,
+"Amulets": 13,
+"Rings": 12,
+"Belts": 9,
+"Gloves": 9,
+"Boots": 9,
+"Helmets": 10,
+"Foci": 11
+},
+"1|#% more Spell Damage": {
+"Wands": 8,
+"Staves": 8,
+"Foci": 5
+},
+"1|# to Level of all Spell Skills": {
+"Wands": 3,
+"Staves": 4,
+"Foci": 1
+},
+"1|# to Level of all Fire Spell Skills": {
+"Wands": 4,
+"Staves": 5
+},
+"1|# to Level of all Cold Spell Skills": {
+"Wands": 4,
+"Staves": 5
+},
+"1|# to Level of all Lightning Spell Skills": {
+"Wands": 4,
+"Staves": 5
+},
+"1|# to Level of all Chaos Spell Skills": {
+"Wands": 4,
+"Staves": 5
+},
+"1|# to Level of all Physical Spell Skills": {
+"Wands": 4,
+"Staves": 5
+},
+"2|#% increased Mana Regeneration Rate": {
+"Wands": 6,
+"Sceptres": 6,
+"Staves": 6,
+"Amulets": 6,
+"Rings": 6,
+"Foci": 6
+},
+"2|#% increased Cast Speed": {
+"Wands": 7,
+"Staves": 7,
+"Amulets": 6,
+"Rings": 5,
+"Foci": 6
+},
+"2|#% increased Critical Hit Chance for Spells": {
+"Wands": 6,
+"Staves": 6,
+"Foci": 5
+},
+"2|#% increased Critical Spell Damage Bonus": {
+"Wands": 6,
+"Staves": 6,
+"Foci": 5
+},
+"2|#% increased Flammability Magnitude": {
+"Wands": 5,
+"Staves": 5
+},
+"2|#% increased Freeze Buildup": {
+"Wands": 5,
+"Staves": 5
+},
+"2|#% increased chance to Shock": {
+"Wands": 5,
+"Staves": 5
+},
+"1|Gain #% of Damage as Extra Fire Damage": {
+"Wands": 6,
+"Staves": 6
+},
+"1|Gain #% of Damage as Extra Cold Damage": {
+"Wands": 6,
+"Staves": 6
+},
+"1|Gain #% of Damage as Extra Lightning Damage": {
+"Wands": 6,
+"Staves": 6
+},
+"2|#% chance when you gain a Power Charge to gain an additional Power Charge": {
+"Wands": 1,
+"Staves": 1,
+"Quarterstaves": 1,
+"Talismans": 1
+},
+"2|#% increased Curse Magnitudes": {
+"Wands": 2,
+"Staves": 2
+},
+"2|#% increased Withered Magnitude": {
+"Wands": 2,
+"Staves": 2
+},
+"2|#% increased Decay inflicted": {
+"Wands": 2,
+"Staves": 2
+},
+"2|#% increased Exposure Effect": {
+"Wands": 2,
+"Staves": 2
+},
+"2|# to maximum number of Elemental Infusions": {
+"Wands": 2,
+"Staves": 2
+},
+"2|#% chance for Spell Skills to fire # additional Projectiles": {
+"Wands": 2,
+"Staves": 2
+},
+"2|# to Strength": {
+"One_Hand_Swords": 8,
+"One_Hand_Axes": 8,
+"One_Hand_Maces": 8,
+"Sceptres": 8,
+"Spears": 8,
+"Flails": 8,
+"Two_Hand_Swords": 8,
+"Two_Hand_Axes": 8,
+"Two_Hand_Maces": 8,
+"Crossbows": 8,
+"Talismans": 8,
+"Amulets": 8,
+"Rings": 8,
+"Belts": 9,
+"Gloves": 8,
+"Boots": 8,
+"Body_Armours": 8,
+"Helmets": 8,
+"Tower_Shields": 8,
+"Targes": 8,
+"Crest_Shields": 8
+},
+"2|# to Maximum Rage": {
+"One_Hand_Swords": 2,
+"One_Hand_Maces": 2,
+"Two_Hand_Swords": 2,
+"Two_Hand_Maces": 2,
+"Talismans": 2
+},
+"2|Generate # Glory when you kill an enemy": {
+"One_Hand_Swords": 2,
+"One_Hand_Maces": 2,
+"Two_Hand_Swords": 2,
+"Two_Hand_Maces": 2,
+"Talismans": 2
+},
+"2|Break #% increased Armour": {
+"One_Hand_Swords": 2,
+"One_Hand_Maces": 2,
+"Two_Hand_Swords": 2,
+"Two_Hand_Maces": 2
+},
+"2|#% chance when you gain a Frenzy Charge to gain an additional Frenzy Charge": {
+"One_Hand_Swords": 1,
+"Spears": 1,
+"Bows": 1,
+"Two_Hand_Swords": 1
+},
+"2|Skills which create Fissures have a #% chance to create an additional Fissure": {
+"One_Hand_Maces": 1,
+"Two_Hand_Maces": 1
+},
+"2|#% Surpassing chance for Slam Skills you use yourself to cause an Aftershock": {
+"One_Hand_Maces": 2,
+"Two_Hand_Maces": 2
+},
+"2|Warcries Empower # additional Attacks": {
+"One_Hand_Maces": 1,
+"Two_Hand_Maces": 1,
+"Talismans": 1
+},
+"2|#% chance when you gain an Endurance Charge to gain an additional Endurance Charge": {
+"One_Hand_Maces": 1,
+"Two_Hand_Maces": 1,
+"Talismans": 1
+},
+"2|Allies in your Presence have #% to all Elemental Resistances": {
+"Sceptres": 6
+},
+"1|Allies in your Presence deal # to # added Attack Physical Damage": {
+"Sceptres": 9
+},
+"1|Allies in your Presence deal # to # added Attack Fire Damage": {
+"Sceptres": 9
+},
+"1|Allies in your Presence deal # to # added Attack Cold Damage": {
+"Sceptres": 9
+},
+"1|Allies in your Presence deal # to # added Attack Lightning Damage": {
+"Sceptres": 9
+},
+"1|Allies in your Presence deal #% increased Damage": {
+"Sceptres": 8
+},
+"1|# to Level of all Minion Skills": {
+"Sceptres": 4
+},
+"2|Allies in your Presence Regenerate # Life per second": {
+"Sceptres": 10
+},
+"2|Allies in your Presence have #% increased Attack Speed": {
+"Sceptres": 4
+},
+"2|Allies in your Presence have #% increased Cast Speed": {
+"Sceptres": 4
+},
+"2|Allies in your Presence have #% increased Critical Hit Chance": {
+"Sceptres": 6
+},
+"2|Allies in your Presence have #% increased Critical Damage Bonus": {
+"Sceptres": 6
+},
+"1|#% increased Spirit": {
+"Sceptres": 8
+},
+"2|#% increased Presence Area of Effect": {
+"Sceptres": 4
+},
+"2|Minions have #% increased maximum Life": {
+"Sceptres": 6
+},
+"2|# to Level of all Projectile Skills": {
+"Spears": 4,
+"Bows": 4,
+"Crossbows": 4,
+"Amulets": 3,
+"Quivers": 1
+},
+"2|#% reduced Movement Speed Penalty from using Skills while moving": {
+"Spears": 1,
+"Bows": 1,
+"Crossbows": 1
+},
+"2|Bow Attacks have #% Surpassing chance to fire an additional Projectile": {
+"Bows": 4,
+"Quivers": 2
+},
+"2|Loads an additional bolt": {
+"Crossbows": 1
+},
+"2|Loads # additional bolts": {
+"Crossbows": 1
+},
+"2|Grenade Skills have # Cooldown Uses": {
+"Crossbows": 2
+},
+"2|#% increased Cooldown Recovery Rate for throwing Traps": {
+"Traps": 3
+},
+"2|# to Level of all Trap Skills": {
+"Traps": 4,
+"Amulets": 3
+},
+"2|# to Trap Limit": {
+"Traps": 2
+},
+"2|#% increased bonuses gained from Shapeshifting forms": {
+"Talismans": 2
+},
+"2|# to all Attributes": {
+"Amulets": 9,
+"Rings": 4
+},
+"2|#% to Fire Resistance": {
+"Amulets": 8,
+"Rings": 8,
+"Belts": 8,
+"Gloves": 8,
+"Boots": 8,
+"Body_Armours": 8,
+"Helmets": 8,
+"Tower_Shields": 8,
+"Targes": 8,
+"Bucklers": 8,
+"Crest_Shields": 8,
+"Foci": 8
+},
+"2|#% to Cold Resistance": {
+"Amulets": 8,
+"Rings": 8,
+"Belts": 8,
+"Gloves": 8,
+"Boots": 8,
+"Body_Armours": 8,
+"Helmets": 8,
+"Tower_Shields": 8,
+"Targes": 8,
+"Bucklers": 8,
+"Crest_Shields": 8,
+"Foci": 8
+},
+"2|#% to Lightning Resistance": {
+"Amulets": 8,
+"Rings": 8,
+"Belts": 8,
+"Gloves": 8,
+"Boots": 8,
+"Body_Armours": 8,
+"Helmets": 8,
+"Tower_Shields": 8,
+"Targes": 8,
+"Bucklers": 8,
+"Crest_Shields": 8,
+"Foci": 8
+},
+"2|#% to all Elemental Resistances": {
+"Amulets": 6,
+"Rings": 5,
+"Crest_Shields": 6
+},
+"2|#% to Chaos Resistance": {
+"Amulets": 6,
+"Rings": 6,
+"Belts": 6,
+"Gloves": 6,
+"Boots": 6,
+"Body_Armours": 6,
+"Helmets": 6,
+"Tower_Shields": 6,
+"Targes": 6,
+"Bucklers": 6,
+"Crest_Shields": 6,
+"Foci": 6
+},
+"1|# to maximum Life": {
+"Amulets": 9,
+"Rings": 8,
+"Belts": 10,
+"Gloves": 9,
+"Boots": 9,
+"Body_Armours": 13,
+"Helmets": 10,
+"Tower_Shields": 11,
+"Targes": 11,
+"Bucklers": 11,
+"Crest_Shields": 11
+},
+"1|#% increased maximum Life": {
+"Amulets": 3
+},
+"1|#% increased maximum Mana": {
+"Amulets": 3
+},
+"1|# to maximum Energy Shield": {
+"Amulets": 10,
+"Gloves": 7,
+"Boots": 7,
+"Body_Armours": 11,
+"Helmets": 8,
+"Crest_Shields": 7,
+"Foci": 10
+},
+"1|#% increased Armour": {
+"Amulets": 7,
+"Gloves": 7,
+"Boots": 7,
+"Body_Armours": 8,
+"Helmets": 7,
+"Tower_Shields": 8
+},
+"1|#% increased Evasion Rating": {
+"Amulets": 7,
+"Gloves": 7,
+"Boots": 7,
+"Body_Armours": 8,
+"Helmets": 7,
+"Bucklers": 8
+},
+"1|#% increased maximum Energy Shield": {
+"Amulets": 7
+},
+"2|# to Level of all Spell Skills": {
+"Amulets": 3
+},
+"2|# to Level of all Minion Skills": {
+"Amulets": 3,
+"Helmets": 2
+},
+"2|# Life Regeneration per second": {
+"Amulets": 10,
+"Rings": 7,
+"Belts": 9,
+"Boots": 8,
+"Body_Armours": 11,
+"Helmets": 8
+},
+"2|#% increased Critical Damage Bonus": {
+"Amulets": 6
+},
+"2|#% increased Rarity of Items found": {
+"Amulets": 3,
+"Rings": 3,
+"Gloves": 3,
+"Boots": 3,
+"Helmets": 3
+},
+"1|#% increased Rarity of Items found": {
+"Amulets": 3,
+"Rings": 3,
+"Helmets": 3
+},
+"1|# to Spirit": {
+"Amulets": 5,
+"Body_Armours": 8
+},
+"2|#% of Damage taken Recouped as Life": {
+"Amulets": 5
+},
+"2|#% of Damage taken Recouped as Mana": {
+"Amulets": 5
+},
+"1|#% increased Spell Damage": {
+"Amulets": 6
+},
+"1|# to Evasion Rating": {
+"Rings": 9,
+"Gloves": 7,
+"Boots": 7,
+"Body_Armours": 11,
+"Helmets": 8,
+"Targes": 7,
+"Bucklers": 10
+},
+"1|Adds # to # Physical Damage to Attacks": {
+"Rings": 9,
+"Gloves": 9,
+"Quivers": 9
+},
+"1|Adds # to # Fire damage to Attacks": {
+"Rings": 9,
+"Gloves": 9,
+"Quivers": 8
+},
+"1|Adds # to # Cold damage to Attacks": {
+"Rings": 9,
+"Gloves": 9,
+"Quivers": 8
+},
+"1|Adds # to # Lightning damage to Attacks": {
+"Rings": 9,
+"Gloves": 9,
+"Quivers": 8
+},
+"2|Leech #% of Physical Attack Damage as Life": {
+"Rings": 2,
+"Gloves": 4
+},
+"2|Leech #% of Physical Attack Damage as Mana": {
+"Rings": 2,
+"Gloves": 4
+},
+"1|#% increased Fire Damage": {
+"Rings": 6
+},
+"1|#% increased Cold Damage": {
+"Rings": 6
+},
+"1|#% increased Lightning Damage": {
+"Rings": 6
+},
+"1|#% increased Chaos Damage": {
+"Rings": 6
+},
+"1|# to Armour": {
+"Belts": 10,
+"Gloves": 7,
+"Boots": 7,
+"Body_Armours": 11,
+"Helmets": 8,
+"Tower_Shields": 10,
+"Targes": 7,
+"Crest_Shields": 7
+},
+"2|# to Stun Threshold": {
+"Belts": 10,
+"Boots": 11,
+"Body_Armours": 10,
+"Tower_Shields": 10,
+"Targes": 10,
+"Bucklers": 10,
+"Crest_Shields": 10
+},
+"1|# to # Physical Thorns damage": {
+"Belts": 7,
+"Body_Armours": 7,
+"Tower_Shields": 7,
+"Targes": 7,
+"Bucklers": 7,
+"Crest_Shields": 7
+},
+"1|#% increased Flask Life Recovery rate": {
+"Belts": 6
+},
+"1|#% increased Flask Mana Recovery rate": {
+"Belts": 6
+},
+"1|#% increased Charm Effect Duration": {
+"Belts": 5
+},
+"1|Flasks gain # charges per Second": {
+"Belts": 5
+},
+"2|#% increased Flask Charges gained": {
+"Belts": 6
+},
+"2|#% reduced Flask Charges used": {
+"Belts": 6
+},
+"2|#% increased Charm Charges gained": {
+"Belts": 6
+},
+"2|#% reduced Charm Charges used": {
+"Belts": 6
+},
+"2|Gain # Life per Enemy Hit with Attacks": {
+"Gloves": 4
+},
+"2|#% of Armour also applies to Elemental Damage": {
+"Gloves": 5,
+"Boots": 5,
+"Body_Armours": 6,
+"Helmets": 5,
+"Tower_Shields": 6,
+"Targes": 6,
+"Crest_Shields": 6
+},
+"2|Gain Deflection Rating equal to #% of Evasion Rating": {
+"Gloves": 5,
+"Boots": 5,
+"Body_Armours": 6,
+"Helmets": 5,
+"Targes": 6,
+"Bucklers": 6
+},
+"1|#% increased Energy Shield": {
+"Gloves": 7,
+"Boots": 7,
+"Body_Armours": 8,
+"Helmets": 7,
+"Foci": 7
+},
+"2|#% increased Energy Shield Recharge Rate": {
+"Gloves": 1,
+"Boots": 1,
+"Body_Armours": 3,
+"Helmets": 1,
+"Crest_Shields": 3,
+"Foci": 3
+},
+"1|#% increased Armour and Evasion": {
+"Gloves": 7,
+"Boots": 7,
+"Body_Armours": 8,
+"Helmets": 7,
+"Targes": 8
+},
+"1|#% increased Armour and Energy Shield": {
+"Gloves": 7,
+"Boots": 7,
+"Body_Armours": 8,
+"Helmets": 7,
+"Crest_Shields": 8
+},
+"1|#% increased Evasion and Energy Shield": {
+"Gloves": 7,
+"Boots": 7,
+"Body_Armours": 8,
+"Helmets": 7
+},
+"1|# to Stun Threshold": {
+"Boots": 6,
+"Tower_Shields": 6,
+"Targes": 6,
+"Bucklers": 6,
+"Crest_Shields": 6
+},
+"1|#% increased Movement Speed": {
+"Boots": 6
+},
+"2|#% reduced Shock duration on you": {
+"Boots": 5
+},
+"2|#% reduced Chill Duration on you": {
+"Boots": 5
+},
+"2|#% reduced Freeze Duration on you": {
+"Boots": 5
+},
+"2|#% reduced Duration of Bleeding on You": {
+"Body_Armours": 5
+},
+"2|#% reduced Poison Duration on you": {
+"Body_Armours": 5
+},
+"2|#% reduced Ignite Duration on you": {
+"Body_Armours": 5
+},
+"1|#% increased Armour, Evasion and Energy Shield": {
+"Body_Armours": 8
+},
+"2|#% increased Critical Hit Chance for Attacks": {
+"Quivers": 6
+},
+"2|#% increased Critical Damage Bonus for Attack Damage": {
+"Quivers": 6
+},
+"2|#% Surpassing chance to Pierce a target": {
+"Quivers": 5
+},
+"1|#% increased Projectile Speed": {
+"Quivers": 5
+},
+"1|#% increased Damage with Bow Skills": {
+"Quivers": 6
+},
+"1|#% increased Block chance": {
+"Tower_Shields": 3,
+"Targes": 3,
+"Bucklers": 3,
+"Crest_Shields": 3
+},
+"2|#% additional Physical Damage Reduction": {
+"Tower_Shields": 5
+},
+"2|#% to Maximum Fire Resistance": {
+"Tower_Shields": 3,
+"Targes": 3,
+"Bucklers": 3,
+"Crest_Shields": 3
+},
+"2|#% to Maximum Cold Resistance": {
+"Tower_Shields": 3,
+"Targes": 3,
+"Bucklers": 3,
+"Crest_Shields": 3
+},
+"2|#% to Maximum Lightning Resistance": {
+"Tower_Shields": 3,
+"Targes": 3,
+"Bucklers": 3,
+"Crest_Shields": 3
+},
+"2|#% to Maximum Chaos Resistance": {
+"Tower_Shields": 3,
+"Targes": 3,
+"Bucklers": 3,
+"Crest_Shields": 3
+},
+"2|#% to all Maximum Elemental Resistances": {
+"Tower_Shields": 2,
+"Targes": 2,
+"Bucklers": 2,
+"Crest_Shields": 2
+},
+"2|Hits against you have #% reduced Critical Damage Bonus": {
+"Targes": 5
+}
+}
+}

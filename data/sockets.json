@@ -1,0 +1,29 @@
+{
+ "_opis": "Bazowa maks. liczba socketów na runy wg typu (poe2db.tw: Sockets.socket_info baz, 2026-12-19). Więcej = nietypowo (np. korupcja / exceptional). Możesz edytować.",
+ "max": {
+  "armour.boots": 1,
+  "armour.buckler": 1,
+  "armour.focus": 1,
+  "armour.gloves": 1,
+  "armour.helmet": 1,
+  "armour.shield": 1,
+  "weapon.claw": 1,
+  "weapon.dagger": 1,
+  "weapon.flail": 1,
+  "weapon.oneaxe": 1,
+  "weapon.onemace": 1,
+  "weapon.onesword": 1,
+  "weapon.sceptre": 1,
+  "weapon.spear": 1,
+  "weapon.wand": 1,
+  "armour.chest": 2,
+  "weapon.bow": 2,
+  "weapon.crossbow": 2,
+  "weapon.staff": 2,
+  "weapon.talisman": 2,
+  "weapon.twoaxe": 2,
+  "weapon.twomace": 2,
+  "weapon.twosword": 2,
+  "weapon.warstaff": 2
+ }
+}
