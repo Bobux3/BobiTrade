@@ -47,7 +47,7 @@ DEFAULT_CONFIG = {
     "wiki_hotkey": "alt+w",           # strona przedmiotu na poe2db.tw ("" = wyłączone)
     "reward_hotkey": "alt+d",         # ceny nagród ekspedycji (zdjęcie ekranu + OCR, ceny z poe.ninja)
     "rune_hotkey": "alt+f",           # ocena run w Runeshape Combinations (zdjęcie ekranu + rozpoznanie ikon)
-    "tablet_hotkey": "ctrl+f",        # szybka ocena: tablety (wagi poe2way) i Waystone'y (liczba modów), bez trade
+    "tablet_hotkey": "ctrl+g",        # szybka ocena: tablety (wagi poe2way) i Waystone'y (liczba modów), bez trade
     "tablet_keep": 1.5,               # mnożnik ceny od którego tablet jest "KEEP / SELL"
     "tablet_jackpot": 12.0,           # ... i "JACKPOT"
     "whole_amounts": False,           # bez ułamków: 8.5 c -> w exaltach, (8.5 c) obok
@@ -60,7 +60,7 @@ DEFAULT_CONFIG = {
     "same_base": False,               # False = dowolna baza tego typu (np. każda Body Armour)
     "min_worth_listing_chaos": 1.0,   # poniżej tej ceny (w chaosach) "nie warto wystawiać"
     "status": "securable",            # securable = tylko Instant Buyout (handel asynchroniczny)
-    "config_version": 4,
+    "config_version": 5,
     "poesessid": "",                  # zwykle niepotrzebne; NIGDY nikomu nie podawaj
     "window_pos": None,               # [x, y] gdy okienko przypięte w jednym miejscu
     "show_market_items": False,       # pod ceną: podgląd przedmiotów z rynku (mody, ilvl)
@@ -367,6 +367,11 @@ def load_config() -> dict:
                 cfg["tablet_hotkey"] = "ctrl+f"
             cfg["config_version"] = 4
             save_config(cfg)
+        if stored.get("config_version", 1) < 5:  # v5: Ctrl+F w skrytce otwiera wyszukiwanie i psuje kopiowanie -> wracamy na Ctrl+G
+            if cfg.get("tablet_hotkey") == "ctrl+f":
+                cfg["tablet_hotkey"] = "ctrl+g"
+            cfg["config_version"] = 5
+            save_config(cfg)
     else:
         save_config(cfg)
     return cfg
@@ -534,8 +539,9 @@ def make_hotkey_hook(cfg: dict, fire, is_pressed, title=foreground_title, key_cf
         combo = (cfg.get(key_cfg) or "").strip()
         if not combo:  # skrót wyłączony
             return True
-        # Ctrl+F gra też używa (szukanie w skrytce / u handlarza): przepuszczamy klawisz, żeby działało dalej
-        passthrough = combo.lower().replace(" ", "") == "ctrl+f"
+        # Skrótu nie przepuszczamy do gry: np. Ctrl+F w skrytce otwiera pole wyszukiwania i kopiowanie
+        # przedmiotu przestaje działać (błąd z 2.1)
+        passthrough = False
         parts = [p.strip().lower() for p in combo.split("+")]  # czytane na bieżąco: zmiana w ustawieniach działa od razu
         key, mods = parts[-1], parts[:-1]
         if (event.name or "").lower() != key:

@@ -1,4 +1,4 @@
-# BobiTrade 2.1 (price checker do PoE2)
+# BobiTrade 2.1.1 (price checker do PoE2)
 
 Najeżdżasz na przedmiot w grze, wciskasz **Ctrl+D** i nad grą pojawia się okienko z cenami z oficjalnego trade.
 
@@ -8,7 +8,7 @@ Najeżdżasz na przedmiot w grze, wciskasz **Ctrl+D** i nad grą pojawia się ok
 
 **Alt+F** w oknie „Runeshape Combinations” ekspedycji ocenia runy: tęczowa ramka = obowiązkowe (Opulent, Power, Death), zielona = dobre (Bond, Oath, Time), czerwona = złe (Vision, Stone, Protective). Runy w złotej ramce (przechodzą dalej) mają grubszą ramkę. Każda oznaczona runa ma podpis z nazwą.
 
-**Ctrl+G** na tablecie: szybka ocena modów bez zapytań do trade (VENDOR / SELL / GOOD / JACKPOT). **Ctrl+F** na waystone: liczy przydatne mody.
+**Ctrl+G** na tablecie: szybka ocena modów bez zapytań do trade (VENDOR / SELL / GOOD / JACKPOT). Ten sam skrót na waystone liczy przydatne mody.
 
 Skróty klawiszy zmienisz w ustawieniach: kliknij pole i naciśnij nowy skrót.
 

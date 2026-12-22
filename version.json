@@ -1,5 +1,5 @@
 {
- "version": "2.1",
+ "version": "2.1.1",
  "url": "https://github.com/Bobux3/BobiTrade",
- "notes": "Alt+F ocena run w ekspedycji, Alt+D ceny gemów, Ctrl+F waystone, ręczne quality, szybkie bindowanie klawiszy, poprawki unikatów."
+ "notes": "Poprawka: sprawdzanie tabletów i waystone'ów znowu pod Ctrl+G (Ctrl+F w skrytce psuło kopiowanie)."
 }
