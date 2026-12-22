@@ -4,6 +4,14 @@ Najeżdżasz na przedmiot w grze, wciskasz **Ctrl+D** i nad grą pojawia się ok
 
 **Alt+D** w oknie nagród ekspedycji: obok każdej nagrody pojawia się cena (z poe.ninja, bez zapytań do trade), najdroższa na złoto. Jedno naciśnięcie to jedno zdjęcie ekranu odczytane wbudowanym OCR Windows; drugie Alt+D chowa ceny (same znikają po 25 s). Biblioteki OCR instaluje start.bat przy pierwszym uruchomieniu.
 
+**Alt+D** pokazuje też ceny gemów z nagród (np. gemy Kalguuran 20 lvl): sprawdza je na trade po kolei, maks. 6 na jedno naciśnięcie.
+
+**Alt+F** w oknie „Runeshape Combinations” ekspedycji ocenia runy: tęczowa ramka = obowiązkowe (Opulent, Power, Death), zielona = dobre (Bond, Oath, Time), czerwona = złe (Vision, Stone, Protective). Runy w złotej ramce (przechodzą dalej) mają grubszą ramkę. Każda oznaczona runa ma podpis z nazwą.
+
+**Ctrl+G** na tablecie: szybka ocena modów bez zapytań do trade (VENDOR / SELL / GOOD / JACKPOT). **Ctrl+F** na waystone: liczy przydatne mody.
+
+Skróty klawiszy zmienisz w ustawieniach: kliknij pole i naciśnij nowy skrót.
+
 Napis **★ base** obok bazy mówi, jak często topowi gracze noszą rary na tej bazie (najedź myszką po szczegóły). Przydaje się przy białych i niebieskich bazach do craftu.
 
 Przycisk **⌕** w okienku kopiuje tekst wyszukiwania z zaznaczonych modów (np. `"maximum life" "fire resistance"`). Wklej go Ctrl+V w pole wyszukiwania w stashu albo u handlarza, a gra podświetli podobne przedmioty.
