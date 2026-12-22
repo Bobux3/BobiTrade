@@ -33,6 +33,8 @@ CACHE_DIR = Path(__file__).with_name("cache")
 RESULT_TTL = 120          # s: ten sam przedmiot/zapytanie w tym czasie nie idzie drugi raz do GGG
 WARN_RATIO = 0.8          # ostrzegamy przy 80% któregoś limitu GGG
 SEARCH_LOG = CACHE_DIR / "search_log.json"
+GEM_PRICES = CACHE_DIR / "gem_prices.json"   # ceny gemów z nagród ekspedycji (Alt+D), ważne GEM_PRICE_TTL
+GEM_PRICE_TTL = 12 * 3600
 SEARCH_WARN_6H = 70       # GGG ma też nieopisany limit na dłuższy czas: ostrzegamy przy tylu wyszukiwaniach w 6 h
 CACHE_MAX_AGE = 24 * 3600   # dane GGG (statystyki, bazy) zmieniają się rzadko
 NINJA_MAX_AGE = 2 * 3600    # kursy z poe.ninja: odświeżane co 2 h (div/chaos/ex i tak bierzemy z oficjalnego trade)
@@ -263,6 +265,7 @@ class StatMatch:
     negate: bool = False  # "reduced" dopasowane do statystyki "increased"
     alt_ids: tuple = ()   # ten sam tekst pod innym id (np. prefiks i sufiks tabletu): szukamy "którykolwiek"
     fixed_ids: tuple = ()  # id bez "#" w tekście (np. "an additional Shrine"): szukamy samej obecności, bez wartości
+    parts: tuple = ()      # mod wieloliniowy: linie z kopii, które składają się na ten jeden mod
 
 
 # Sumy statystyk (pseudo na trade) - tak szukają kupujący. Id sprawdzone w /api/trade2/data/stats, 2026-12-20.
@@ -369,10 +372,16 @@ class StatIndex:
     def __init__(self, stats_json: dict):
         # (kategoria, szablon) -> [(id, tekst, czy_local)]
         self.by_key: dict[tuple[str, str], list[tuple[str, str, bool]]] = defaultdict(list)
+        # mody wieloliniowe (głównie unikaty): w grze 2-4 osobne linie, na trade jedna statystyka z "\n"
+        self.multi: dict[tuple[str, str], list[tuple[str, str, bool]]] = defaultdict(list)
+        self.multi_sizes: set[int] = set()
         for cat in stats_json["result"]:
             for e in cat["entries"]:
                 text = e["text"]
                 if "\n" in text:
+                    lines = [l.strip() for l in text.replace(" (Local)", "").split("\n") if l.strip()]
+                    self.multi[(cat["id"], loose_key(" ".join(lines)))].append((e["id"], text, text.endswith("(Local)")))
+                    self.multi_sizes.add(len(lines))
                     continue
                 local = text.endswith("(Local)")
                 key_text = text.replace(" (Local)", "").replace("+#", "#").strip()
@@ -393,38 +402,74 @@ class StatIndex:
     def match(self, mod: ModLine, item_class: str, is_unique: bool = False) -> StatMatch | None:
         template = mod.template.replace("+#", "#")
         if template.startswith("Grants Skill: Level #"):  # wbudowany skill (różdżki, kostury, berła…)
-            cands = self.by_key.get(("skill", template))
+            cands = self.by_key.get(("skill", template)) or self.by_loose.get(("skill", loose_key(template)))
             if cands:  # zwykłe bazy: wersja bez "unique_" w id, unikaty odwrotnie
                 cands = sorted(cands, key=lambda c: ("unique_" in c[0]) != is_unique)
                 return StatMatch(mod, cands[0][0], cands[0][1], mod.value, False)
         tries = [(template, False)]
         for a, b in (("reduced", "increased"), ("less", "more"), ("increased", "reduced"), ("more", "less"),
-                     ("slower", "faster"), ("faster", "slower")):
+                     ("slower", "faster"), ("faster", "slower"), ("Lose ", "Gain ")):
             if a in template:
                 tries.append((template.replace(a, b), True))
         prefer_local = any(c in item_class for c in LOCAL_CLASSES)
         # fractured / crafted / desecrated: najpierw zwykły explicit (szerzej: kupujący chce modu, nie jego pochodzenia)
         cats = ("explicit", mod.category) if mod.category in ("fractured", "crafted", "desecrated") else (mod.category,)
+        # gdy w swojej kategorii nic nie ma: trade trzyma czasem mod gdzie indziej
+        # (np. "Grants Skill: Unleash" z unikatowego kostura jako explicit, mody reliktów jako sanctum)
+        cats += tuple(c for c in ("explicit", "implicit", "sanctum") if c not in cats)
         tries = [(t, n, c) for c in cats for t, n in tries]
         for text, negate, cat in tries:
             cands = self.by_key.get((cat, text)) or self.by_loose.get((cat, loose_key(text)))
-            if not cands:
-                continue
-            # lokalne przy broni/pancerzu; wersja z "#" (przyjmuje wartość) przed "an additional"
-            cands = sorted(cands, key=lambda c: (c[2] != prefer_local, "#" not in c[1]))
-            stat_id, stat_text, _ = cands[0]
-            alt = tuple(c[0] for c in cands[1:] if loose_key(c[1]) == loose_key(stat_text) and c[0] != stat_id)
-            value = mod.value
-            # tekst na trade ma stałe liczby (np. "... up to 100%"): bierzemy tylko wartości z miejsc "#"
-            toks = re.findall(r"#|[+-]?\d+(?:\.\d+)?", stat_text.replace("+#", "#"))
-            if mod.values and len(toks) == len(mod.values) and any(t != "#" for t in toks):
-                vals = [v for t, v in zip(toks, mod.values) if t == "#"]
-                value = sum(vals) / len(vals) if vals else None
-            if value is not None and negate:
-                value = -value
-            fixed = tuple(c[0] for c in cands if "#" not in c[1] and (c[0] == stat_id or c[0] in alt))
-            return StatMatch(mod, stat_id, stat_text, value, negate, alt, fixed)
+            if cands:
+                return self._make(mod, cands, negate, prefer_local)
         return None
+
+    def variants(self, text: str) -> list[tuple[str, str]]:
+        """Wszystkie warianty modu różniące się ostatnim słowem przed " Map", np. biomy "Map also counts as a X Map"."""
+        m = re.match(r"^(.*?\b)an? \w+ Map$", text)
+        if not m:
+            return []
+        rx = re.compile("^" + re.escape(m.group(1)) + r"an? (\w+) Map$")
+        out = {(w.group(1), cands[0][0]) for (cat, key_text), cands in self.by_key.items()
+               if cat == "explicit" and (w := rx.match(key_text))}
+        return sorted(out)
+
+    def match_multi(self, mods: list, item_class: str) -> StatMatch | None:
+        """Mod z kilku kolejnych linii (np. "Ignites you inflict spread to other Enemies that" + "stay within ...")."""
+        if len(mods) < 2 or len(mods) not in self.multi_sizes:
+            return None
+        first = mods[0]
+        cats = (first.category, "explicit", "implicit") if first.category != "explicit" else ("explicit", "implicit")
+        key = loose_key(" ".join(m.template for m in mods))
+        for cat in cats:
+            cands = self.multi.get((cat, key))
+            if cands:
+                joined = ModLine(raw=" / ".join(m.raw for m in mods), template=" / ".join(m.template for m in mods),
+                                 values=[v for m in mods for v in m.values], category=first.category,
+                                 tier=first.tier, affix=first.affix, adv_name=first.adv_name, adv_kind=first.adv_kind)
+                prefer_local = any(c in item_class for c in LOCAL_CLASSES)
+                sm = self._make(joined, cands, False, prefer_local)
+                sm.parts = tuple(mods)
+                return sm
+        return None
+
+    def _make(self, mod: ModLine, cands, negate: bool, prefer_local: bool) -> StatMatch:
+        # lokalne przy broni/pancerzu; wersja z "#" (przyjmuje wartość) przed "an additional"
+        cands = sorted(cands, key=lambda c: (c[2] != prefer_local, "#" not in c[1]))
+        stat_id, stat_text, _ = cands[0]
+        alt = tuple(c[0] for c in cands[1:] if loose_key(c[1]) == loose_key(stat_text) and c[0] != stat_id)
+        value = mod.value
+        # tekst na trade ma stałe liczby (np. "... up to 100%"): bierzemy tylko wartości z miejsc "#"
+        toks = re.findall(r"#|[+-]?\d+(?:\.\d+)?", stat_text.replace("+#", "#"))
+        if mod.values and len(toks) == len(mod.values) and any(t != "#" for t in toks):
+            vals = [v for t, v in zip(toks, mod.values) if t == "#"]
+            value = sum(vals) / len(vals) if vals else None
+        elif "#" not in stat_text:
+            value = None  # stały tekst: szukamy samej obecności modu
+        if value is not None and negate:
+            value = -value
+        fixed = tuple(c[0] for c in cands if "#" not in c[1] and (c[0] == stat_id or c[0] in alt))
+        return StatMatch(mod, stat_id, stat_text, value, negate, alt, fixed)
 
 
 class Prices:
@@ -612,7 +657,23 @@ class TradeClient:
 
     def match_mods(self, item: ParsedItem) -> list[StatMatch]:
         out = []
-        for m in item.mod_candidates:
+        cands = item.mod_candidates
+        skip = 0
+        for i, m in enumerate(cands):
+            if skip:
+                skip -= 1
+                continue
+            multi = None
+            for n in sorted(self.stats.multi_sizes, reverse=True):  # najpierw najdłuższe
+                # tablety: linii "N uses remaining" nie łączymy (osobny filtr pseudo, min 10 użyć)
+                if i + n <= len(cands) and not any(USES_RE.match(c.raw) for c in cands[i:i + n]):
+                    multi = self.stats.match_multi(cands[i:i + n], item.item_class)
+                    if multi:
+                        skip = n - 1
+                        break
+            if multi:
+                out.append(multi)
+                continue
             if "Tablet" in item.item_class and USES_RE.match(m.raw):  # tablety: liczba użyć (pseudo na trade)
                 out.append(StatMatch(m, USES_STAT, "# uses remaining (Tablets)",
                                      min(m.value, TABLET_MIN_USES) if m.value is not None else TABLET_MIN_USES))
@@ -645,7 +706,10 @@ class TradeClient:
                     status: str = "online", same_base: bool = False, flags: dict | None = None) -> dict:
         q: dict = {"status": {"option": status}, "stats": [{"type": "and", "filters": []}], "filters": {}}
         base = self.resolve_base(item)
-        if item.is_unique:
+        if item.is_gem:  # gem: dokładnie ten gem (nazwa = typ), bez filtra rzadkości
+            q["type"] = item.base_line or item.name
+            q["filters"]["type_filters"] = {"filters": {}}
+        elif item.is_unique:
             if item.name != item.base_line:  # niezidentyfikowany unikat ma tylko bazę
                 q["name"] = item.name
             if base:
@@ -709,6 +773,54 @@ class TradeClient:
                 f = {"id": sm.stat_id}
             q["stats"][0]["filters"].append(f)
         return {"query": q, "sort": {"price": "asc"}}
+
+    def gem_names(self) -> list[str]:
+        """Nazwy wszystkich gemów z danych trade (kategoria "gem")."""
+        return [e["type"] for c in self.items["result"] if c.get("id") == "gem" for e in c["entries"]]
+
+    def cached_gem_price(self, name: str, level: int) -> tuple[bool, float | None]:
+        """(czy jest w pamięci, cena w divine albo None = brak ofert)."""
+        try:
+            data = json.loads(GEM_PRICES.read_text(encoding="utf-8"))
+        except Exception:  # noqa: BLE001
+            return False, None
+        hit = data.get(f"{name}|{level}")
+        if hit and time.time() - hit[0] < GEM_PRICE_TTL:
+            return True, hit[1]
+        return False, None
+
+    def gem_price(self, name: str, level: int, status: str) -> float | None:
+        """Cena gemu (najtańsza wiarygodna oferta, w divine), nieskorumpowany, poziom >= level. 1 wyszukiwanie,
+        wynik zapamiętany na GEM_PRICE_TTL. RateLimitError leci dalej (przerywamy kolejne gemy)."""
+        known, price = self.cached_gem_price(name, level)
+        if known:
+            return price
+        misc = {"corrupted": {"option": "false"}}
+        if level > 1:
+            misc["gem_level"] = {"min": level}
+        query = {"query": {"status": {"option": status}, "type": name,
+                           "filters": {"misc_filters": {"filters": misc}}},
+                 "sort": {"price": "asc"}}
+        res = self.search(query, "divine", 10)
+        vals = sorted(l.converted for l in res.listings if l.converted is not None)
+        while len(vals) >= 3 and vals[0] < OUTLIER_RATIO * statistics.median(vals[1:4]):
+            vals.pop(0)
+        price = vals[0] if vals else None
+        try:
+            CACHE_DIR.mkdir(exist_ok=True)
+            try:
+                data = json.loads(GEM_PRICES.read_text(encoding="utf-8"))
+            except Exception:  # noqa: BLE001
+                data = {}
+            now = time.time()
+            data = {k: v for k, v in data.items() if now - v[0] < GEM_PRICE_TTL}
+            data[f"{name}|{level}"] = [now, price]
+            tmp = GEM_PRICES.with_suffix(".tmp")
+            tmp.write_text(json.dumps(data), encoding="utf-8")
+            os.replace(tmp, GEM_PRICES)
+        except OSError:
+            pass
+        return price
 
     def search(self, query: dict, target_currency: str, max_results: int = 20) -> SearchResult:
         key = ("search", json.dumps(query, sort_keys=True), max_results)

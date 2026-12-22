@@ -33,6 +33,7 @@ from demand import TIER_QUALITY, Demand, item_score
 from mod_rating import TierTable, tier_color
 from settings import APP_VERSION, SettingsDialog, Tray
 import reward_prices
+import rune_check
 import tablet_check
 from trade import (unrevealed_count, OUTLIER_RATIO, CATEGORY_BY_CLASS, CATEGORY_TEXT, TABLET_MIN_USES, USES_STAT, EquipFilter, RateLimitError,
                    TradeClient, ago, is_exact, pseudo_matches)
@@ -45,7 +46,8 @@ DEFAULT_CONFIG = {
     "hotkey": "ctrl+d",
     "wiki_hotkey": "alt+w",           # strona przedmiotu na poe2db.tw ("" = wyłączone)
     "reward_hotkey": "alt+d",         # ceny nagród ekspedycji (zdjęcie ekranu + OCR, ceny z poe.ninja)
-    "tablet_hotkey": "ctrl+g",        # szybka ocena tabletu z wag poe2way (bez trade)
+    "rune_hotkey": "alt+f",           # ocena run w Runeshape Combinations (zdjęcie ekranu + rozpoznanie ikon)
+    "tablet_hotkey": "ctrl+f",        # szybka ocena: tablety (wagi poe2way) i Waystone'y (liczba modów), bez trade
     "tablet_keep": 1.5,               # mnożnik ceny od którego tablet jest "KEEP / SELL"
     "tablet_jackpot": 12.0,           # ... i "JACKPOT"
     "whole_amounts": False,           # bez ułamków: 8.5 c -> w exaltach, (8.5 c) obok
@@ -58,7 +60,7 @@ DEFAULT_CONFIG = {
     "same_base": False,               # False = dowolna baza tego typu (np. każda Body Armour)
     "min_worth_listing_chaos": 1.0,   # poniżej tej ceny (w chaosach) "nie warto wystawiać"
     "status": "securable",            # securable = tylko Instant Buyout (handel asynchroniczny)
-    "config_version": 3,
+    "config_version": 4,
     "poesessid": "",                  # zwykle niepotrzebne; NIGDY nikomu nie podawaj
     "window_pos": None,               # [x, y] gdy okienko przypięte w jednym miejscu
     "show_market_items": False,       # pod ceną: podgląd przedmiotów z rynku (mody, ilvl)
@@ -360,6 +362,11 @@ def load_config() -> dict:
             cfg["auto_search_rares"] = False
             cfg["config_version"] = 3
             save_config(cfg)
+        if stored.get("config_version", 1) < 4:  # v4: szybka ocena (tablety + Waystone'y) domyślnie Ctrl+F (prośba Bobu)
+            if stored.get("tablet_hotkey", "ctrl+g") == "ctrl+g":
+                cfg["tablet_hotkey"] = "ctrl+f"
+            cfg["config_version"] = 4
+            save_config(cfg)
     else:
         save_config(cfg)
     return cfg
@@ -527,6 +534,8 @@ def make_hotkey_hook(cfg: dict, fire, is_pressed, title=foreground_title, key_cf
         combo = (cfg.get(key_cfg) or "").strip()
         if not combo:  # skrót wyłączony
             return True
+        # Ctrl+F gra też używa (szukanie w skrytce / u handlarza): przepuszczamy klawisz, żeby działało dalej
+        passthrough = combo.lower().replace(" ", "") == "ctrl+f"
         parts = [p.strip().lower() for p in combo.split("+")]  # czytane na bieżąco: zmiana w ustawieniach działa od razu
         key, mods = parts[-1], parts[:-1]
         if (event.name or "").lower() != key:
@@ -534,17 +543,17 @@ def make_hotkey_hook(cfg: dict, fire, is_pressed, title=foreground_title, key_cf
         if event.event_type == "up":
             if held["down"]:
                 held["down"] = False
-                return False  # puszczenie klawisza też nie idzie do gry
+                return passthrough  # puszczenie klawisza też nie idzie do gry (chyba że przepuszczamy)
             return True
         if held["down"]:  # autorepeat przytrzymanego klawisza
-            return False
+            return passthrough
         if not all(is_pressed(m) for m in mods):
             return True
         if not hotkey_allowed(cfg, title()):
             return True
         held["down"] = True
         fire()
-        return False
+        return passthrough
 
     return hook
 
@@ -602,6 +611,8 @@ def poe2db_url(item, base: str | None = None) -> str:
     return f"https://poe2db.tw/us/{urllib.parse.quote(slug)}"
 
 
+VARIANT_RE = re.compile(r"^Map also counts as an? \w+ Map$")  # unikaty z wariantem (biom), np. Mastered Domain
+
 UPDATE_URL = "https://raw.githubusercontent.com/Bobux3/BobiTrade/main/version.json"
 UPDATE_PAGE = "https://github.com/Bobux3/BobiTrade"
 
@@ -637,9 +648,12 @@ class Bridge(QObject):
     hide_overlay = Signal()
     rewards_requested = Signal()
     rewards_ready = Signal(object)    # (screen, rewards, scale, dpr, note)
+    runes_requested = Signal()
+    runes_ready = Signal(object)      # (screen, hits, dpr, note)
     status = Signal(str)
     result = Signal(object)
     update_found = Signal(str, str)   # (wersja, adres strony pobierania)
+    variants_done = Signal(object)    # (gen, html) ceny wariantów unikatu
 
 
 class Overlay(QWidget):
@@ -802,6 +816,14 @@ class Overlay(QWidget):
         self.stats_lbl.setTextFormat(Qt.RichText)
         self.stats_lbl.hide()
         lay.addWidget(self.stats_lbl)
+        # unikaty z wariantem (np. Mastered Domain: biom mapy): ceny każdego wariantu, tylko na kliknięcie
+        self.variant_lbl = QLabel("", objectName="stats")
+        self.variant_lbl.setTextFormat(Qt.RichText)
+        self.variant_lbl.setWordWrap(True)
+        self.variant_lbl.linkActivated.connect(lambda link: self.compare_variants() if link == "variants" else None)
+        self.variant_lbl.hide()
+        lay.addWidget(self.variant_lbl)
+        self._variant = None  # (StatMatch wariantu, [(nazwa, stat_id)])
         self.score_lbl = QLabel("")
         self.score_lbl.setTextFormat(Qt.RichText)
         self.score_lbl.hide()
@@ -951,6 +973,7 @@ class Overlay(QWidget):
         bridge.hide_overlay.connect(self.hide)
         bridge.status.connect(self.result_lbl.setText)
         bridge.result.connect(self.on_result)
+        bridge.variants_done.connect(self.on_variants_done)
 
     # ---------------------------------------------------------- waluta
     def unit_for(self, value: float | None, cur: str) -> str:
@@ -1352,6 +1375,8 @@ class Overlay(QWidget):
             if w:
                 w.deleteLater()
         self.mod_rows.clear()
+        self._variant = None
+        self.variant_lbl.hide()
 
         self.panel.setStyleSheet(themed_style(item.rarity))
         self.title.setStyleSheet(f"color:{RARITY_COLORS.get(item.rarity.lower(), '#f0b85a')}")
@@ -1371,7 +1396,8 @@ class Overlay(QWidget):
         cats = {m.category for m in item.mod_candidates}
         qual, max_q = quality_info(item)
         has = {"corrupted": item.corrupted, "fractured": "fractured" in cats,
-               "desecrated": "desecrated" in cats, "crafted": "crafted" in cats, "quality": qual > 0}
+               "desecrated": "desecrated" in cats, "crafted": "crafted" in cats,
+               "quality": False}  # quality ma teraz własny wiersz z polami min/max (niżej)
         exc_q = qual > 20  # quality ponad 20 (mody / corrupt) = wyjątkowe, domyślnie szukane
         qb = self.flag_btns["quality"]
         qb.setText(f"Q {qual:g}%" + (" ⚠" if exc_q else ""))
@@ -1414,7 +1440,8 @@ class Overlay(QWidget):
             self.run_search()
             return
 
-        matches = self.client.match_mods(item)
+        # gem: opis to tekst umiejętności, nie mody (fałszywe trafienia); liczą się poziom, quality, sockety
+        matches = [] if item.is_gem else self.client.match_mods(item)
         self.scroll.setVisible(bool(matches))
         self.pct_box.setVisible(bool(matches))
         is_magic = item.rarity.lower() == "magic"
@@ -1462,7 +1489,7 @@ class Overlay(QWidget):
         else:
             # Mody, których nie udało się dopasować do statystyk trade: pokazujemy zamiast gubić po cichu.
             # (Za mod uznajemy linię z nagłówkiem kopii zaawansowanej albo z tagiem typu "(implicit)".)
-            matched = {id(sm.mod) for sm in matches}
+            matched = {id(sm.mod) for sm in matches} | {id(p) for sm in matches for p in sm.parts}
             missing = [RANGE_RE.sub("", m.raw) for m in item.mod_candidates if id(m) not in matched
                        and (m.affix or m.adv_kind or m.category != "explicit")
                        and not (m.category == "implicit" and re.match(r"Adds (an? )?.+ to a Map$", m.raw.strip()))
@@ -1474,7 +1501,7 @@ class Overlay(QWidget):
             if missing:
                 notes.append("<span style='color:#8a8070;font-size:11px'>? not found on trade (not searched): "
                              + html_escape("; ".join(missing)) + "</span>")
-        if item.sockets:
+        if item.sockets and not item.is_gem:
             normal_max = self.socket_norms.get(CATEGORY_BY_CLASS.get(item.item_class, ""), 0)
             unusual = bool(normal_max) and item.sockets > normal_max
             if unusual:
@@ -1485,6 +1512,22 @@ class Overlay(QWidget):
             equip.insert(0, EquipFilter("rune_sockets", f"Sockets: {item.sockets}" + ("  ⚠" if unusual else ""),
                                         item.sockets, exact=True))
             equip[0].default = unusual
+        q_now, q_max = quality_info(item)
+        if item.is_gem and item.gem_level:
+            ef = EquipFilter("gem_level", f"Gem Level: {item.gem_level}", item.gem_level, group="misc_filters", exact=True)
+            ef.default = True  # gem 20 lvl a 1 lvl to zupełnie inna cena
+            equip.insert(0, ef)
+            if item.sockets:
+                ef = EquipFilter("gem_sockets", f"Support Sockets: {item.sockets}", item.sockets,
+                                 group="misc_filters", exact=True)
+                ef.default = False
+                equip.append(ef)
+        if not item.is_stackable and (item.is_gem or q_now > 0 or CATEGORY_BY_CLASS.get(item.item_class, "jewel")
+                                                   .split(".")[0] in ("weapon", "armour", "accessory", "flask")):
+            ef = EquipFilter("quality", f"Quality: {q_now:g}%" + (" ⚠" if q_now > 20 else ""), q_now,
+                             group="type_filters", exact=True)
+            ef.default = q_now > 20  # ponad 20% (mody / corrupt) = wyjątkowe, domyślnie szukane
+            equip.insert(0, ef)
         if item.item_level:
             ef = EquipFilter("ilvl", f"Item Level: {item.item_level}", item.item_level, group="type_filters", exact=True)
             ef.default = item.rarity.lower() == "normal"  # dla białej bazy ilvl decyduje o tym, co da się wycraftować
@@ -1501,7 +1544,7 @@ class Overlay(QWidget):
             self.stats_lbl.setFixedHeight(self.stats_height())
             self.stats_lbl.show()
         if item.is_unique:  # unikat: tylko ilvl i sockety (opcjonalnie)
-            equip = [e for e in equip if e.key in ("ilvl", "rune_sockets")]
+            equip = [e for e in equip if e.key in ("ilvl", "rune_sockets", "quality")]
         if True:
             for ef in equip:
                 row, h = make_row()
@@ -1510,8 +1553,13 @@ class Overlay(QWidget):
                 cb.setStyleSheet("color:#ffd27a; font-weight:bold;")
                 if hasattr(ef, "default"):
                     cb.setChecked(ef.default)
-                    cb.setToolTip("Item level of the item (min.)." if ef.key == "ilvl" else
-                                  "Number of rune sockets (min.). Checked automatically when the count is unusual.")
+                    cb.setToolTip({"ilvl": "Item level of the item (min.).",
+                                   "gem_level": "Gem level (min.). Off = any level.",
+                                   "gem_sockets": "Support gem sockets of the skill gem (min.).",
+                                   "quality": "Quality of the item. Off: ignored (trade already compares Armour/Evasion/ES at "
+                                              "max quality, pDPS at 20%).\nOn: searched with the min/max you type "
+                                              "(empty = no limit). Checked automatically above 20%."}.get(
+                        ef.key, "Number of rune sockets (min.). Checked automatically when the count is unusual."))
                 else:
                     cb.setChecked(not is_magic and ef.key in ("dps", "ar", "ev", "es", "spirit"))
                     cb.setToolTip("Filter from the item's properties (trade: equipment filters). pDPS is calculated at 20% quality, "
@@ -1588,7 +1636,11 @@ class Overlay(QWidget):
             if sm.mod.category == "rune":
                 cb.setChecked(runes_on)
                 cb.setToolTip(cb.toolTip() + "\n\nRune mod" + ("." if runes_on else ": ignored (ᚱ Runes switch at the top)."))
-            if item.is_unique:  # unikat: domyślnie szukamy po nazwie; zaznacz mod, by szukać egzemplarzy z takim rollem
+            if item.is_unique and VARIANT_RE.match(sm.text.replace(" (Local)", "")):
+                cb.setChecked(True)  # wariant unikatu (np. biom) decyduje o cenie: szukamy dokładnie tego
+                cb.setToolTip(cb.toolTip() + "\n\nUnique variant: the price depends on it, so it is checked.")
+                self._variant = (sm, self.client.stats.variants(sm.text) if self.client else [])
+            elif item.is_unique:  # unikat: domyślnie szukamy po nazwie; zaznacz mod, by szukać egzemplarzy z takim rollem
                 cb.setChecked(False)
                 cb.setToolTip(cb.toolTip() + "\n\nUnique: searched by name only by default. Check this mod to find copies "
                                              "with a similar roll (value box = min).")
@@ -1714,7 +1766,12 @@ class Overlay(QWidget):
         any_checked = any(cb.isChecked() for cb, _, _ in self.mod_rows)
         auto = any_checked and (self.cfg.get("auto_search_rares", False)
                                 or ("Tablet" in item.item_class and self.cfg.get("auto_search_tablets", True)))
-        if item.is_unique or auto:  # unikaty po nazwie, rary z modami wybranymi wg popytu
+        if self._variant and len(self._variant[1]) > 1:
+            n = len(self._variant[1])
+            self.variant_lbl.setText(f"<a href='variants' style='color:#ffd27a'>▸ Prices for every variant</a>"
+                                     f"<span style='color:#8a8070;font-size:11px'> ({n} searches, one by one)</span>")
+            self.variant_lbl.show()
+        if item.is_unique or item.is_gem or auto:  # unikaty po nazwie, gemy po nazwie i poziomie, rary wg popytu
             self.run_search()
         else:
             self.result_lbl.setText("Check the mods and click <b>Search</b>.")
@@ -1909,6 +1966,47 @@ class Overlay(QWidget):
                 self.bridge.result.emit(("error", f"Error: {e}", cur, item, gen))
 
         threading.Thread(target=work, daemon=True).start()
+
+    def compare_variants(self):
+        """Ceny każdego wariantu unikatu (np. 6 biomów Mastered Domain). Tylko po kliknięciu, wyszukiwania po kolei."""
+        if not (self._variant and self.item and self.client) or self._busy:
+            return
+        sm, variants = self._variant
+        item, gen = self.item, self._gen
+        shown = self.currency.currentData()
+        cur = "divine" if shown == "auto" else shown
+        base = [(s, min_of(spin), max_of(spin)) for cb, spin, s in self.mod_rows if cb.isChecked() and s is not sm]
+        flags = self.flag_options()
+        status, same = self.cfg["status"], self.cfg.get("same_base", False)
+        self.variant_lbl.setText("<span style='color:#9a8f7a'>Checking every variant…</span>")
+
+        def work():
+            rows = []
+            for name, sid in variants:
+                v = copy.copy(sm)
+                v.stat_id, v.alt_ids, v.fixed_ids = sid, (), (sid,)
+                try:
+                    res = self.client.search(self.client.build_query(item, base + [(v, None, None)], status, same, flags), cur)
+                    vals = sorted(l.converted for l in res.listings if l.converted is not None)
+                    while len(vals) >= 3 and vals[0] < OUTLIER_RATIO * statistics.median(vals[1:4]):
+                        vals.pop(0)
+                    price = f"<b>{self.money(vals[0], cur)}</b>" if vals else "no offers"
+                    rows.append(f"{html_escape(name)}: {price}" + (f" <span style='color:#8a8070'>({res.total})</span>"
+                                                                     if vals else ""))
+                except RateLimitError:
+                    rows.append(f"{html_escape(name)}: <span style='color:#e89a4c'>rate limit, try later</span>")
+                    break
+                except Exception as e:  # noqa: BLE001
+                    rows.append(f"{html_escape(name)}: <span style='color:#e89a4c'>error</span>")
+                    print("variant search failed:", e)
+            self.bridge.variants_done.emit((gen, "<span style='color:#e8dcc0'>" + " · ".join(rows) + "</span>"))
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def on_variants_done(self, payload):
+        gen, text = payload
+        if gen == self._gen:
+            self.variant_lbl.setText(text)
 
     def verdict(self, data, cur: str) -> str:
         """Sugerowana cena = najtańsza WIARYGODNA oferta minus 5%.
@@ -2204,8 +2302,11 @@ def main():
                 hit = rewards_win.reward_at(pos.x(), pos.y())
                 if hit is not None:
                     pyperclip.copy(old)
-                    disp = overlay.client.prices.display.get(hit.name, hit.name) if overlay.client else hit.name
-                    fake = reward_prices.reward_item_text(disp, hit.qty)
+                    if hit.gem_level:
+                        fake = reward_prices.reward_item_text(hit.name, 1, hit.gem_level, hit.support)
+                    else:
+                        disp = overlay.client.prices.display.get(hit.name, hit.name) if overlay.client else hit.name
+                        fake = reward_prices.reward_item_text(disp, hit.qty)
                     if overlay.isVisible() and overlay.item and overlay.item.raw_text == fake.strip():
                         bridge.hide_overlay.emit()  # drugie Ctrl+D na tej samej nagrodzie zamyka okienko
                     else:
@@ -2228,7 +2329,14 @@ def main():
 
     # ---- Alt+D: ceny nagród ekspedycji (1 zdjęcie ekranu + 1 OCR na naciśnięcie, ceny z poe.ninja)
     rewards_win = reward_prices.RewardOverlay()
-    reward_busy = {"on": False}
+    reward_busy = {"on": False, "gen": 0}
+    GEM_SEARCHES_PER_PRESS = 6  # gemy z Runeshape Combinations: najwyżej tyle wyszukiwań na jedno Alt+D
+
+    def on_rewards_hidden():
+        if not reward_busy["on"]:
+            reward_busy["gen"] += 1  # schowane etykiety: kolejne ceny gemów nie są już potrzebne
+
+    rewards_win.on_hide = on_rewards_hidden
 
     def reward_money(v_div: float) -> str:
         cur = cfg.get("display_currency", "auto")
@@ -2256,24 +2364,109 @@ def main():
             bridge.status.emit(f"Screen capture failed ({e.__class__.__name__}).")
             return
         dpr = img.devicePixelRatio() or 1.0
-        by_name = dict(overlay.client.prices.by_name)
+        client = overlay.client
+        by_name = dict(client.prices.by_name)
+        gem_names = client.gem_names()
+        reward_busy["gen"] += 1
+        gen = reward_busy["gen"]
+        status = cfg["status"]
 
         def work():
             try:
                 lines, scale = reward_prices.ocr_lines(img)
-                found = reward_prices.match_rewards(lines, by_name)
-                note = "" if found else "No priced rewards found on screen (open the Expedition reward window first)."
-                bridge.rewards_ready.emit((screen, found, scale, dpr, note))
+                found = reward_prices.match_rewards(lines, by_name, gem_names)
             except Exception as e:  # noqa: BLE001
                 traceback.print_exc()
-                bridge.rewards_ready.emit((screen, [], 1.0, dpr, f"Reading the screen failed: {e}"))
+                bridge.rewards_ready.emit((gen, screen, [], 1.0, dpr, f"Reading the screen failed: {e}"))
+                return
+            gems = [r for r in found if r.gem_level]
+            for r in gems:  # najpierw to, co już znamy (bez wyszukiwania)
+                known, price = client.cached_gem_price(r.name, r.gem_level)
+                if known:
+                    r.unit_div, r.pending = price or 0.0, False
+            note = "" if found else "No priced rewards found on screen (open the Expedition reward window first)."
+            todo = sorted((r for r in gems if r.pending), key=lambda r: -r.gem_level)
+            if len(todo) > GEM_SEARCHES_PER_PRESS:
+                note = (f"{len(todo) - GEM_SEARCHES_PER_PRESS} gem prices not checked (search limit per press). "
+                        "Press again in a moment for the rest.")
+            for r in todo[GEM_SEARCHES_PER_PRESS:]:
+                r.pending = False
+            bridge.rewards_ready.emit((gen, screen, found, scale, dpr, note))
+            for r in todo[:GEM_SEARCHES_PER_PRESS]:
+                if gen != reward_busy["gen"]:
+                    break  # okno schowane albo nowe Alt+D: nie szukamy dalej
+                try:
+                    r.unit_div = client.gem_price(r.name, r.gem_level, status) or 0.0
+                except RateLimitError:
+                    note = "Trade rate limit: some gem prices not checked, try later."
+                    for x in todo:
+                        x.pending = False
+                    bridge.rewards_ready.emit((gen, screen, found, scale, dpr, note))
+                    return
+                except Exception as e:  # noqa: BLE001
+                    print("gem price failed:", e)
+                    r.unit_div = 0.0
+                r.pending = False
+                bridge.rewards_ready.emit((gen, screen, found, scale, dpr, note))
 
         threading.Thread(target=work, daemon=True).start()
 
     def on_rewards_ready(payload):
+        gen, screen, found, scale, dpr, note = payload
+        if gen != reward_busy["gen"]:
+            return
+        labels = reward_prices.build_labels(found, scale, dpr, reward_money)
+        if not reward_busy["on"]:  # dopisana cena gemu: tylko gdy etykiety wciąż wiszą
+            if rewards_win.isVisible():
+                rewards_win.update_labels(labels, note)
+            return
         reward_busy["on"] = False
-        screen, found, scale, dpr, note = payload
-        rewards_win.show_labels(screen, reward_prices.build_labels(found, scale, dpr, reward_money), note, found)
+        rewards_win.show_labels(screen, labels, note, found)
+
+    # ---- Alt+F: ocena run w Runeshape Combinations (1 zdjęcie ekranu na naciśnięcie, bez zapytań do trade)
+    runes_win = rune_check.RuneOverlay()
+    rune_templates = rune_check.RuneTemplates(ROOT)
+    rune_busy = {"on": False}
+
+    def on_runes_requested():
+        if runes_win.isVisible():  # drugie naciśnięcie = schowaj
+            runes_win.hide()
+            return
+        if rune_busy["on"]:
+            return
+        if rune_check.np is None:
+            bridge.status.emit(rune_check.NUMPY_MISSING)
+            return
+        rune_busy["on"] = True
+        try:
+            img, screen = reward_prices.grab_screen()
+        except Exception as e:  # noqa: BLE001
+            rune_busy["on"] = False
+            bridge.status.emit(f"Screen capture failed ({e.__class__.__name__}).")
+            return
+        dpr = img.devicePixelRatio() or 1.0
+
+        def work():
+            try:
+                hits = rune_templates.scan(img)
+                known = [h for h in hits if h.name]
+                note = "" if known else "No runes found on screen (open the Runeshape Combinations window first)."
+                bridge.runes_ready.emit((screen, hits, dpr, note))
+            except Exception as e:  # noqa: BLE001
+                traceback.print_exc()
+                bridge.runes_ready.emit((screen, [], dpr, f"Reading the screen failed: {e}"))
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def on_runes_ready(payload):
+        rune_busy["on"] = False
+        screen, hits, dpr, note = payload
+        runes_win.show_marks(screen, hits, dpr, note)
+
+    bridge.runes_requested.connect(on_runes_requested)
+    bridge.runes_ready.connect(on_runes_ready)
+    keyboard.hook(make_hotkey_hook(cfg, bridge.runes_requested.emit, keyboard.is_pressed,
+                                   key_cfg="rune_hotkey"), suppress=True)
 
     bridge.rewards_requested.connect(on_rewards_requested)
     bridge.rewards_ready.connect(on_rewards_ready)
@@ -2300,7 +2493,13 @@ def main():
             bases.busy.discard(ttype)
             bridge.tablet_ready.emit(ttype)
 
+    waystones = tablet_check.WaystoneMods(ROOT)
+
     def on_tablet(text, reshow=False):
+        ws = waystones.evaluate(text)
+        if ws.is_waystone:  # ten sam skrót: Waystone = liczba modów (bez trade)
+            tablet_win.show_waystone(ws, QCursor.pos())
+            return
         res = impact.evaluate(text, float(cfg.get("tablet_keep", 1.5)), float(cfg.get("tablet_jackpot", 12.0)))
         last_tablet["text"] = text
         price = tier = None

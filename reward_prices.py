@@ -20,6 +20,8 @@ from PySide6.QtWidgets import QWidget
 
 # "1x Ancient Rune of Splinters", "6x Armourer's Scrap"; OCR czasem czyta "1" jako l / I / |
 QTY_RE = re.compile(r"^\s*([0-9lIi|]{1,3})\s*[x×X]\s+(.+?)\s*$")
+# Runeshape Combinations (ekspedycja): "Skill Level 20: Conductive Runes", "Skill: Repulsion", "Support: Concussive Runes"
+GEM_RE = re.compile(r"^\s*(Skill|Support)(?:\s+Level\s+([0-9lIoO]{1,2}))?\s*[:;.]\s*(.+?)\s*$", re.I)
 MATCH_CUTOFF = 0.82   # minimalne podobieństwo nazwy z OCR do nazwy z poe.ninja
 SHOW_SECONDS = 25     # po tylu sekundach etykiety same znikają
 UPSCALE_MAX = 1.35    # maks. powiększenie zdjęcia przed OCR
@@ -39,17 +41,42 @@ class Reward:
     name: str            # nazwa z poe.ninja
     unit_div: float      # cena 1 szt. w divine
     rect: tuple[float, float, float, float]  # x, y, w, h linii na zdjęciu (piksele fizyczne)
+    gem_level: int = 0   # >0 = gem z Runeshape Combinations (cena z trade, nie z poe.ninja)
+    support: bool = False
+    pending: bool = False  # cena gemu jeszcze się sprawdza
 
     @property
     def total_div(self) -> float:
-        return self.qty * self.unit_div
+        return self.qty * (self.unit_div or 0.0)
 
 
-def match_rewards(lines: list[tuple[str, tuple[float, float, float, float]]], by_name: dict) -> list[Reward]:
-    """lines = [(tekst linii, (x, y, w, h))], by_name = Prices.by_name {nazwa małymi literami: (id, cena w div)}."""
+def match_gem(text: str, gem_keys: dict) -> tuple[str, int, bool] | None:
+    """Linia gemu z Runeshape Combinations -> (nazwa z trade, poziom, support) albo None."""
+    m = GEM_RE.match(text)
+    if not m or not gem_keys:
+        return None
+    lvl_s = re.sub(r"[oO]", "0", re.sub(r"[lI]", "1", m.group(2) or "1"))
+    name = norm(m.group(3))
+    if len(name) < 4 or not lvl_s.isdigit():
+        return None
+    hit = name if name in gem_keys else next(iter(difflib.get_close_matches(name, gem_keys, n=1, cutoff=MATCH_CUTOFF)), None)
+    if hit is None:
+        return None
+    return gem_keys[hit], max(1, int(lvl_s)), m.group(1).lower() == "support"
+
+
+def match_rewards(lines: list[tuple[str, tuple[float, float, float, float]]], by_name: dict,
+                  gem_names: list[str] | None = None) -> list[Reward]:
+    """lines = [(tekst linii, (x, y, w, h))], by_name = Prices.by_name {nazwa małymi literami: (id, cena w div)}.
+    gem_names = nazwy gemów z danych trade; takie nagrody wracają z unit_div=0 i pending=True (cenę dopisuje trade)."""
     keys = {norm(k): k for k in by_name}
+    gem_keys = {norm(g): g for g in gem_names or []}
     out = []
     for text, rect in lines:
+        g = match_gem(text, gem_keys)
+        if g:
+            out.append(Reward(1, g[0], 0.0, rect, gem_level=g[1], support=g[2], pending=True))
+            continue
         m = QTY_RE.match(text)
         if not m:
             continue
@@ -70,8 +97,11 @@ def match_rewards(lines: list[tuple[str, tuple[float, float, float, float]]], by
     return out
 
 
-def reward_item_text(name: str, qty: int) -> str:
-    """Opis jak z Ctrl+C w grze dla waluty: Ctrl+D na nagrodzie wycenia ją dokładnie (Currency Exchange)."""
+def reward_item_text(name: str, qty: int, gem_level: int = 0, support: bool = False) -> str:
+    """Opis jak z Ctrl+C w grze: Ctrl+D na nagrodzie wycenia ją dokładnie (waluta: Currency Exchange, gem: trade)."""
+    if gem_level:
+        cls = "Support Gems" if support else "Skill Gems"
+        return f"Item Class: {cls}\nRarity: Gem\n{name}\n--------\nLevel: {gem_level}\n"
     return f"Item Class: Stackable Currency\nRarity: Currency\n{name}\n--------\nStack Size: {qty}/{max(qty, 1)}\n"
 
 
@@ -167,6 +197,7 @@ class RewardOverlay(QWidget):
         self.labels: list[tuple[QRectF, str, bool]] = []  # (prostokąt linii w px logicznych, tekst, najlepsza)
         self.hits: list[tuple[QRectF, Reward]] = []      # obszary nagród we współrzędnych globalnych (Ctrl+D)
         self.note = ""
+        self.on_hide = None  # wywoływane po schowaniu (np. przerwanie sprawdzania cen gemów)
         self.timer = QTimer(self, singleShot=True, timeout=self.hide)
         # Chowanie po dowolnym klawiszu (np. A/D w grze) albo kliknięciu myszą. Tylko czyta stan klawiszy
         # (GetAsyncKeyState), nic nie wysyła do gry. Ctrl/Alt trzymane = skróty apki (Ctrl+D, Alt+D) -> nie chowamy.
@@ -197,8 +228,15 @@ class RewardOverlay(QWidget):
             self._held = {vk for vk in range(0x01, 0xFF) if self._key_down(vk)}  # to, co już trzymasz, się nie liczy
             self.watch.start()
 
+    def update_labels(self, labels: list[tuple[QRectF, str, bool]], note: str = ""):
+        """Nowe teksty etykiet (np. dopisana cena gemu) bez zmiany obszarów i bez ponownego pokazywania."""
+        self.labels, self.note = labels, note
+        self.update()
+
     def hideEvent(self, e):
         self.watch.stop()
+        if self.on_hide:
+            self.on_hide()
         super().hideEvent(e)
 
     def _watch_input(self):
@@ -251,9 +289,17 @@ def build_labels(rewards: list[Reward], scale: float, dpr: float, money) -> list
     if not rewards:
         return []
     best = max(rewards, key=lambda r: r.total_div)
+    if best.total_div <= 0:
+        best = None
     out = []
     for r in rewards:
         x, y, w, h = (v / scale / dpr for v in r.rect)
+        if r.gem_level and r.pending:
+            out.append((QRectF(x, y, w, h), "checking trade…", False))
+            continue
+        if r.gem_level and r.unit_div <= 0:
+            out.append((QRectF(x, y, w, h), "no offers / not checked", False))
+            continue
         text = money(r.total_div)
         if r.qty > 1:
             text += f"  ({money(r.unit_div)} ea)"

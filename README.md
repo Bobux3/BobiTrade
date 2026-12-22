@@ -1,8 +1,4 @@
-# BobiTrade
-
-Lightweight price checker overlay for Path of Exile 2 (Windows). Fully AI-coded (vibecoded with Claude). Unofficial fan tool, not affiliated with Grinding Gear Games.
-
-**Pobierz:** [BobiTrade (zip)](https://github.com/Bobux3/BobiTrade/archive/refs/heads/main.zip), rozpakuj i uruchom `start.bat`. Przy aktualizacji rozpakuj nową wersję w to samo miejsce (pliki się nadpiszą, ustawienia zostają). Apka sama raz dziennie sprawdza, czy jest nowa wersja, i pokazuje dymek przy ikonce w trayu.
+# BobiTrade 2.1 (price checker do PoE2)
 
 Najeżdżasz na przedmiot w grze, wciskasz **Ctrl+D** i nad grą pojawia się okienko z cenami z oficjalnego trade.
 

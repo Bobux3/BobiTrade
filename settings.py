@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 from PySide6.QtCore import QRectF, Qt, QUrl
-from PySide6.QtGui import QAction, QColor, QDesktopServices, QIcon, QPainter, QPixmap
+from PySide6.QtGui import QAction, QColor, QDesktopServices, QIcon, QKeySequence, QPainter, QPixmap
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDoubleSpinBox, QFormLayout, QHBoxLayout,
                                QLabel, QLineEdit, QMenu, QPushButton, QSystemTrayIcon, QTabWidget,
                                QVBoxLayout, QWidget)
@@ -103,7 +103,71 @@ def _page(*rows) -> QWidget:
 
 
 
-APP_VERSION = "2.0.2"
+APP_VERSION = "2.1"
+
+_MOD_KEYS = {Qt.Key_Control: "ctrl", Qt.Key_Alt: "alt", Qt.Key_Shift: "shift", Qt.Key_Meta: "windows", Qt.Key_AltGr: "alt"}
+_KEY_NAMES = {Qt.Key_Space: "space", Qt.Key_Tab: "tab", Qt.Key_Return: "enter", Qt.Key_Enter: "enter",
+              Qt.Key_Insert: "insert", Qt.Key_Home: "home", Qt.Key_End: "end", Qt.Key_PageUp: "page up",
+              Qt.Key_PageDown: "page down", Qt.Key_Up: "up", Qt.Key_Down: "down", Qt.Key_Left: "left",
+              Qt.Key_Right: "right", Qt.Key_QuoteLeft: "`", Qt.Key_Minus: "-", Qt.Key_Equal: "=",
+              Qt.Key_BracketLeft: "[", Qt.Key_BracketRight: "]", Qt.Key_Semicolon: ";", Qt.Key_Apostrophe: "'",
+              Qt.Key_Comma: ",", Qt.Key_Period: ".", Qt.Key_Slash: "/", Qt.Key_Backslash: "\\"}
+
+
+class HotkeyEdit(QLineEdit):
+    """Szybkie przypisanie: klik w pole i naciśnij skrót (jeden klawisz albo modyfikator + klawisz).
+    Esc = anuluj, Backspace/Delete = wyczyść (skrót wyłączony)."""
+
+    def __init__(self, text: str, can_clear: bool = True):
+        super().__init__(text)
+        self.can_clear = can_clear
+        self._before = text
+        self.setReadOnly(True)
+        self.setCursor(Qt.PointingHandCursor)
+        self.setPlaceholderText("click, then press keys")
+
+    def focusInEvent(self, e):
+        super().focusInEvent(e)
+        self._before = self.text()
+        self.setText("")
+        self.setPlaceholderText("press keys… (Esc = cancel" + (", Backspace = off)" if self.can_clear else ")"))
+
+    def focusOutEvent(self, e):
+        if not self.text() and self._before and not getattr(self, "_cleared", False):
+            self.setText(self._before)  # nic nie wciśnięto: zostaje stary skrót
+        self._cleared = False
+        self.setPlaceholderText("click, then press keys")
+        super().focusOutEvent(e)
+
+    def keyPressEvent(self, e):
+        key = e.key()
+        if key in _MOD_KEYS:  # sam modyfikator: czekamy na właściwy klawisz
+            return
+        mods = e.modifiers()
+        if key == Qt.Key_Escape and not mods:
+            self.setText(self._before)
+            self.clearFocus()
+            return
+        if key in (Qt.Key_Backspace, Qt.Key_Delete) and not mods:
+            if self.can_clear:
+                self.setText("")
+                self._cleared = True
+                self.clearFocus()
+            return
+        if Qt.Key_F1 <= key <= Qt.Key_F24:
+            name = f"f{key - Qt.Key_F1 + 1}"
+        elif Qt.Key_A <= key <= Qt.Key_Z or Qt.Key_0 <= key <= Qt.Key_9:
+            name = chr(key).lower()
+        else:
+            name = _KEY_NAMES.get(key) or QKeySequence(key).toString().lower()
+        if not name:
+            return
+        parts = [n for m, n in ((Qt.ControlModifier, "ctrl"), (Qt.AltModifier, "alt"),
+                                (Qt.ShiftModifier, "shift")) if mods & m]
+        self.setText("+".join(parts + [name]))
+        self._before = self.text()
+        self.clearFocus()
+
 
 class SettingsDialog(QDialog):
     """Okno ustawień (szare, z zakładkami). Zapisuje do config.json; nowe opcje dodajemy tutaj."""
@@ -118,10 +182,11 @@ class SettingsDialog(QDialog):
 
         # --- pola
         self.league = QLineEdit(cfg.get("league", ""))
-        self.hotkey = QLineEdit(cfg.get("hotkey", "ctrl+d"))
-        self.wiki_hotkey = QLineEdit(cfg.get("wiki_hotkey", "alt+w"))
-        self.reward_hotkey = QLineEdit(cfg.get("reward_hotkey", "alt+d"))
-        self.tablet_hotkey = QLineEdit(cfg.get("tablet_hotkey", "ctrl+g"))
+        self.hotkey = HotkeyEdit(cfg.get("hotkey", "ctrl+d"), can_clear=False)
+        self.wiki_hotkey = HotkeyEdit(cfg.get("wiki_hotkey", "alt+w"))
+        self.reward_hotkey = HotkeyEdit(cfg.get("reward_hotkey", "alt+d"))
+        self.tablet_hotkey = HotkeyEdit(cfg.get("tablet_hotkey", "ctrl+f"))
+        self.rune_hotkey = HotkeyEdit(cfg.get("rune_hotkey", "alt+f"))
         self.only_game = QCheckBox("Hotkey works only when the game is the active window")
         self.only_game.setChecked(cfg.get("only_in_game", True))
         self.game_title = QLineEdit(cfg.get("game_window_title", "Path of Exile 2"))
@@ -171,12 +236,14 @@ class SettingsDialog(QDialog):
         tabs.addTab(_page(
             "Game",
             ("League", self.league, "Softcore trade: \"Conquerors of Wraeclast\". Hardcore starts with \"HC\"."),
-            ("Hotkey", self.hotkey, "E.g. ctrl+d or ctrl+shift+d. Changes apply right away."),
+            ("Hotkey", self.hotkey, "Click the box and press the keys (e.g. Ctrl+D). Changes apply right away."),
             ("poe2db hotkey", self.wiki_hotkey, "Opens the hovered item's page on poe2db.tw. Leave empty to turn it off."),
             ("Rewards hotkey", self.reward_hotkey, "Expedition: prices next to every reward (poe.ninja, no trade searches). "
                                                    "Reads the screen once per press. Leave empty to turn it off."),
-            ("Tablet hotkey", self.tablet_hotkey, "Instant tablet rating (VENDOR / KEEP / JACKPOT) from poe2way price "
-                                                  "weights, no trade searches. Leave empty to turn it off."),
+            ("Quick check hotkey", self.tablet_hotkey, "Tablets: instant rating from poe2way price weights. Waystones: mod count (8+ good, 6+ ok). "
+                                                  "No trade searches. Leave empty to turn it off."),
+            ("Runes hotkey", self.rune_hotkey, "Expedition Runeshape Combinations: rainbow = must-have rune (Opulent, Power, Death), green = good, red = bad; runes that pass on (gold frame) get a thick frame. "
+                                               "Reads the screen once per press, no trade searches. Leave empty to turn it off."),
             ("", self.only_game, None),
             ("Game window", self.game_title, "Window title the app uses to tell that you are playing."),
         ), "General")
@@ -237,21 +304,25 @@ class SettingsDialog(QDialog):
         self.info.setText("The window will open next to the cursor again.")
 
     def save(self):
-        hk = self.hotkey.text().strip().lower().replace(" ", "")
+        hk = self.hotkey.text().strip().lower()
         if not hk or hk.endswith("+"):
             self.info.setText("<span style='color:#f28b82'>Invalid hotkey, use e.g. ctrl+d.</span>")
             return
-        wk = self.wiki_hotkey.text().strip().lower().replace(" ", "")
+        wk = self.wiki_hotkey.text().strip().lower()
         if wk.endswith("+") or (wk and wk == hk):
             self.info.setText("<span style='color:#f28b82'>Invalid poe2db hotkey, use e.g. alt+w.</span>")
             return
-        rk = self.reward_hotkey.text().strip().lower().replace(" ", "")
+        rk = self.reward_hotkey.text().strip().lower()
         if rk.endswith("+") or (rk and rk in (hk, wk)):
             self.info.setText("<span style='color:#f28b82'>Invalid rewards hotkey, use e.g. alt+d.</span>")
             return
-        gk = self.tablet_hotkey.text().strip().lower().replace(" ", "")
+        gk = self.tablet_hotkey.text().strip().lower()
         if gk.endswith("+") or (gk and gk in (hk, wk, rk)):
-            self.info.setText("<span style='color:#f28b82'>Invalid tablet hotkey, use e.g. ctrl+g.</span>")
+            self.info.setText("<span style='color:#f28b82'>Invalid tablet hotkey, use e.g. ctrl+f.</span>")
+            return
+        uk = self.rune_hotkey.text().strip().lower()
+        if uk.endswith("+") or (uk and uk in (hk, wk, rk, gk)):
+            self.info.setText("<span style='color:#f28b82'>Invalid runes hotkey, use e.g. alt+f.</span>")
             return
         old_league = self.cfg.get("league")
         self.cfg.update({
@@ -260,6 +331,7 @@ class SettingsDialog(QDialog):
             "wiki_hotkey": wk,
             "reward_hotkey": rk,
             "tablet_hotkey": gk,
+            "rune_hotkey": uk,
             "only_in_game": self.only_game.isChecked(),
             "display_currency": self.currency.currentData(),
             "whole_amounts": self.whole.isChecked(),

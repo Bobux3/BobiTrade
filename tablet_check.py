@@ -266,6 +266,71 @@ VERDICT = {"jackpot": ("JACKPOT", "#ffffff", QColor(40, 30, 60, 240)),
            "vendor": ("VENDOR", "#ff6b6b", QColor(48, 12, 12, 240))}
 
 
+WAYSTONE_TIER_RE = re.compile(r"(?:Waystone Tier:\s*|\(Tier\s*)(\d+)", re.I)
+WAYSTONE_TAG_RE = re.compile(r"\((implicit|enchant|rune|crafted)\)\s*$", re.I)
+WAYSTONE_GOOD, WAYSTONE_OK, WAYSTONE_MIN_TIER = 8, 6, 15  # progi Bobu: 8 modów zielony, 6 żółty, < T15 czerwony
+
+
+@dataclass
+class WaystoneResult:
+    is_waystone: bool
+    tier: int | None = None
+    mods: list[str] = field(default_factory=list)
+    corrupted: bool = False
+    unidentified: bool = False
+    unrevealed: int = 0  # niezdjęte mody desecrated: liczą się jako mody
+
+    @property
+    def count(self) -> int:
+        return len(self.mods) + self.unrevealed
+
+    @property
+    def verdict(self) -> str:
+        if self.unidentified:
+            return "unid"
+        if self.tier is not None and self.tier < WAYSTONE_MIN_TIER:
+            return "low"
+        n = self.count
+        return "good" if n >= WAYSTONE_GOOD else "ok" if n >= WAYSTONE_OK else "low"
+
+
+class WaystoneMods:
+    """Liczy mody Waystone'a: każdy mod ma jedną "główną" linię (reszta to ukryte nagrody)."""
+
+    def __init__(self, root: str):
+        try:
+            with open(os.path.join(root, "data", "waystone_count.json"), encoding="utf-8") as f:
+                self.keys = {loose_key(t) for t in json.load(f)["mods"]}
+        except (OSError, ValueError, KeyError):
+            self.keys = set()
+
+    def evaluate(self, text: str) -> WaystoneResult:
+        lines = [l.strip() for l in text.replace("\r\n", "\n").split("\n")]
+        if not any(l.startswith("Item Class:") and "Waystone" in l for l in lines[:2]):
+            return WaystoneResult(False)
+        res = WaystoneResult(True, corrupted=any(l == "Corrupted" for l in lines),
+                             unidentified=any(l == "Unidentified" for l in lines))
+        for l in lines[:12]:
+            m = WAYSTONE_TIER_RE.search(l)
+            if m:
+                res.tier = int(m.group(1))
+                break
+        for l in lines:
+            if not l or l.startswith("{") or WAYSTONE_TAG_RE.search(l):
+                continue
+            if re.match(r"(Desecrated|Unrevealed) (Prefix|Suffix|Modifier)\b", l):
+                res.unrevealed += 1
+            elif loose_key(l) in self.keys:
+                res.mods.append(l)
+        return res
+
+
+WAYSTONE_VERDICT = {"good": ("GOOD", "#7dff8a", QColor(12, 40, 16, 240)),
+                    "ok": ("OK", "#ffd24a", QColor(44, 36, 8, 240)),
+                    "low": ("WEAK", "#ff6b6b", QColor(48, 12, 12, 240)),
+                    "unid": ("UNIDENTIFIED", "#e8dcc0", QColor(30, 26, 20, 240))}
+
+
 class TabletPopup(QWidget):
     """Mała plakietka obok kursora. Nie przechwytuje myszy; znika po kolejnym klawiszu / kliknięciu."""
 
@@ -291,8 +356,8 @@ class TabletPopup(QWidget):
     def show_result(self, res: TabletResult, pos, updated: str, price: str | None = None, tier: str | None = None,
                     note: str = ""):
         if not res.is_tablet:
-            self.title, self.color, self.bg, self.rainbow = "Not a tablet", "#e8dcc0", QColor(14, 11, 8, 230), False
-            self.lines = [("Hover a Precursor Tablet and press the key again.", "#a89a80")]
+            self.title, self.color, self.bg, self.rainbow = "Not a tablet / waystone", "#e8dcc0", QColor(14, 11, 8, 230), False
+            self.lines = [("Hover a Tablet or Waystone and press the key again.", "#a89a80")]
         else:
             verdict = tier or res.verdict
             label, self.color, self.bg = VERDICT[verdict]
@@ -318,6 +383,29 @@ class TabletPopup(QWidget):
                 if res.uses < 10:
                     self.lines.append((f"⚠ only {res.uses} uses left: worth less", "#ff9b4a"))
             self.lines.append((foot, "#6f6656"))
+        self._place(pos)
+
+    def show_waystone(self, res: WaystoneResult, pos):
+        label, self.color, self.bg = WAYSTONE_VERDICT[res.verdict]
+        self.rainbow = False
+        n = res.count
+        self.title = (label if res.unidentified else f"{label}   {n} mod{'s' if n != 1 else ''}") + (
+            f" · T{res.tier}" if res.tier else "")
+        self.lines = []
+        if res.unidentified:
+            self.lines.append(("Mods are hidden: identify it to count them", "#a89a80"))
+        if res.unrevealed:
+            self.lines.append((f"incl. {res.unrevealed} unrevealed (desecrated) mod{'s' if res.unrevealed > 1 else ''}",
+                               "#d58ad5"))
+        if res.tier is not None and res.tier < WAYSTONE_MIN_TIER:
+            self.lines.append((f"Tier {res.tier}: below T{WAYSTONE_MIN_TIER}", "#ff9b4a"))
+        self.lines.append((f"{WAYSTONE_GOOD}+ mods = good · {WAYSTONE_OK}-{WAYSTONE_GOOD - 1} = ok · fewer = weak",
+                           "#6f6656"))
+        if res.corrupted:
+            self.lines.append(("Corrupted", "#d85a5a"))
+        self._place(pos)
+
+    def _place(self, pos):
         fb, fs = QFontMetrics(self.big), QFontMetrics(self.small)
         w = max([fb.horizontalAdvance(self.title)] + [fs.horizontalAdvance(t) for t, _ in self.lines]) + 28
         h = fb.height() + 14 + len(self.lines) * (fs.height() + 2) + 8

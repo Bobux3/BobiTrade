@@ -8,7 +8,7 @@ SEPARATOR = "--------"
 
 PROP_RE = re.compile(r"^(Physical Damage|Elemental Damage|Fire Damage|Cold Damage|Lightning Damage|Chaos Damage|"
                      r"Attacks per Second|Critical Hit Chance|Quality|Armour|Evasion Rating|Energy Shield|Spirit|"
-                     r"Block chance|Reload Time): (.+)$")
+                     r"Block chance|Reload Time|Level): (.+)$")
 
 # Dopiski na końcu linii modu -> kategoria statystyk w trade API
 TAG_TO_CATEGORY = {
@@ -69,6 +69,15 @@ class ParsedItem:
     @property
     def is_unique(self) -> bool:
         return self.rarity.lower() == "unique"
+
+    @property
+    def is_gem(self) -> bool:
+        return self.rarity.lower() == "gem" or self.item_class.endswith("Gems")
+
+    @property
+    def gem_level(self) -> int | None:
+        m = re.match(r"\s*(\d+)", self.props.get("Level", ""))
+        return int(m.group(1)) if m and self.is_gem else None
 
     @property
     def is_stackable(self) -> bool:
