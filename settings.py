@@ -103,7 +103,7 @@ def _page(*rows) -> QWidget:
 
 
 
-APP_VERSION = "2.1.1"
+APP_VERSION = "2.1"
 
 _MOD_KEYS = {Qt.Key_Control: "ctrl", Qt.Key_Alt: "alt", Qt.Key_Shift: "shift", Qt.Key_Meta: "windows", Qt.Key_AltGr: "alt"}
 _KEY_NAMES = {Qt.Key_Space: "space", Qt.Key_Tab: "tab", Qt.Key_Return: "enter", Qt.Key_Enter: "enter",
@@ -185,7 +185,7 @@ class SettingsDialog(QDialog):
         self.hotkey = HotkeyEdit(cfg.get("hotkey", "ctrl+d"), can_clear=False)
         self.wiki_hotkey = HotkeyEdit(cfg.get("wiki_hotkey", "alt+w"))
         self.reward_hotkey = HotkeyEdit(cfg.get("reward_hotkey", "alt+d"))
-        self.tablet_hotkey = HotkeyEdit(cfg.get("tablet_hotkey", "ctrl+g"))
+        self.tablet_hotkey = HotkeyEdit(cfg.get("tablet_hotkey", "ctrl+f"))
         self.rune_hotkey = HotkeyEdit(cfg.get("rune_hotkey", "alt+f"))
         self.only_game = QCheckBox("Hotkey works only when the game is the active window")
         self.only_game.setChecked(cfg.get("only_in_game", True))
@@ -318,7 +318,7 @@ class SettingsDialog(QDialog):
             return
         gk = self.tablet_hotkey.text().strip().lower()
         if gk.endswith("+") or (gk and gk in (hk, wk, rk)):
-            self.info.setText("<span style='color:#f28b82'>Invalid tablet hotkey, use e.g. ctrl+g.</span>")
+            self.info.setText("<span style='color:#f28b82'>Invalid tablet hotkey, use e.g. ctrl+f.</span>")
             return
         uk = self.rune_hotkey.text().strip().lower()
         if uk.endswith("+") or (uk and uk in (hk, wk, rk, gk)):
