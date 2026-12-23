@@ -175,6 +175,28 @@ class TabletImpact:
         return True
 
     # ---------------------------------------------------------------- ocena
+    @staticmethod
+    def active_sets(data: dict, mids) -> list[tuple[list[str], float, float]]:
+        """Combo (2, 3 lub więcej modów), które ten tablet ma w całości i które jest warte więcej niż same mody.
+        Zwraca (mody, x combo, x / iloczyn modów). Każdy mod liczy się najwyżej w jednym combo."""
+        have = {m for m in mids if m}
+        cands = []
+        for s in data.get("sets", []):
+            ids = list(dict.fromkeys(s["mods"]))
+            if len(ids) < 2 or not have.issuperset(ids):
+                continue
+            base = 1.0
+            for m in ids:
+                base *= max(data["mods"][m][1], 1.0)
+            if s["x"] > base:
+                cands.append((ids, s["x"], s["x"] / base))
+        out, used = [], set()
+        for ids, x, gain in sorted(cands, key=lambda c: c[2], reverse=True):
+            if used.isdisjoint(ids):
+                used.update(ids)
+                out.append((ids, x, gain))
+        return out
+
     def evaluate(self, text: str, keep: float = 1.5, jackpot: float = 12.0) -> TabletResult:
         text = text.replace("\r\n", "\n")
         head = "\n".join(text.split("\n")[:4])
@@ -207,12 +229,9 @@ class TabletImpact:
         score = 1.0
         for h in found.values():
             score *= max(h.x, 1.0)  # słaby mod nie obniża ceny tabletu, po prostu nic nie dodaje
-        for s in data.get("sets", []):
-            a, b = s["mods"]
-            pair = max(found[a].x, 1.0) * max(found[b].x, 1.0) if a in found and b in found else None
-            if pair and s["x"] > pair:
-                score *= s["x"] / pair
-                res.combos.append((f"{short(found[a].text, 24)} + {short(found[b].text, 24)}", s["x"]))
+        for ids, x, gain in self.active_sets(data, found):
+            score *= gain
+            res.combos.append((" + ".join(short(found[m].text, 24) for m in ids), x))
         res.hits = sorted(found.values(), key=lambda h: h.x, reverse=True)
         res.score = score
         res.verdict = "jackpot" if score >= jackpot else "keep" if score >= keep else "vendor"
@@ -226,10 +245,8 @@ class TabletImpact:
             data, index = self.data, self.index
         mids = [index.get(loose_key(l)) for l in lines]
         in_set = {}
-        for s in data.get("sets", []):
-            a, b = s["mods"]
-            if a in mids and b in mids:
-                in_set[a] = in_set[b] = s["x"]
+        for ids, x, _gain in self.active_sets(data, mids):
+            in_set.update(dict.fromkeys(ids, x))
         # Do wyszukiwania idą tylko mody, które realnie robią cenę: >=x1.25 albo w dobrym combo, najwyżej MAX_PICK
         # najmocniejszych. Reszta (esencje, strongboxy itp.) zostaje odznaczona, bo tylko zawęża rynek.
         effs = {mid: max(data["mods"][mid][1], in_set.get(mid, 0)) for mid in mids if mid}
@@ -247,7 +264,7 @@ class TabletImpact:
                 stars = 1  # dobry, ale poza najmocniejszymi: nie zaznaczamy
             note = f"poe2way price impact ×{x:.2f} ({n} offers)"
             if combo:
-                note += f" · ★ combo ×{combo:.1f} with the other mod"
+                note += f" · ★ combo ×{combo:.1f} with the other mod(s)"
             if stars == 0:
                 note += " · usually adds nothing to the price"
             out.append((stars, note))
@@ -383,6 +400,11 @@ class TabletPopup(QWidget):
                 if res.uses < 10:
                     self.lines.append((f"⚠ only {res.uses} uses left: worth less", "#ff9b4a"))
             self.lines.append((foot, "#6f6656"))
+        self._place(pos)
+
+    def show_error(self, pos):
+        self.title, self.color, self.bg, self.rainbow = "Rating failed", "#ff6b6b", QColor(48, 12, 12, 240), False
+        self.lines = [("App error, details are in price-checker.log", "#a89a80")]
         self._place(pos)
 
     def show_waystone(self, res: WaystoneResult, pos):

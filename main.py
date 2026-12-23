@@ -20,10 +20,10 @@ from pathlib import Path
 import keyboard
 import pyperclip
 from PySide6.QtCore import QSize, QDir, QEvent, QLockFile, QObject, QPoint, Qt, QTimer, QUrl, Signal
-from PySide6.QtGui import QIcon, QPixmap, QCursor, QDesktopServices, QFontMetrics, QGuiApplication, QKeySequence, QPainter, QShortcut, QTextDocument, QValidator
+from PySide6.QtGui import QIcon, QPixmap, QCursor, QDesktopServices, QFontMetrics, QGuiApplication, QKeySequence, QColor, QPainter, QPen, QShortcut, QTextDocument, QValidator
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDoubleSpinBox, QFrame, QGraphicsScene,
                                QGraphicsView, QGridLayout, QHBoxLayout,
-                               QLabel, QMessageBox, QProxyStyle, QPushButton, QSizeGrip, QSizePolicy, QStyle,
+                               QLabel, QMessageBox, QProxyStyle, QPushButton, QSizePolicy, QStyle,
                                QStyleOptionButton, QScrollArea, QSystemTrayIcon, QToolTip, QVBoxLayout,
                                QWidget)
 
@@ -47,7 +47,7 @@ DEFAULT_CONFIG = {
     "wiki_hotkey": "alt+w",           # strona przedmiotu na poe2db.tw ("" = wyłączone)
     "reward_hotkey": "alt+d",         # ceny nagród ekspedycji (zdjęcie ekranu + OCR, ceny z poe.ninja)
     "rune_hotkey": "alt+f",           # ocena run w Runeshape Combinations (zdjęcie ekranu + rozpoznanie ikon)
-    "tablet_hotkey": "ctrl+f",        # szybka ocena: tablety (wagi poe2way) i Waystone'y (liczba modów), bez trade
+    "tablet_hotkey": "ctrl+g",        # szybka ocena: tablety (wagi poe2way) i Waystone'y (liczba modów), bez trade
     "tablet_keep": 1.5,               # mnożnik ceny od którego tablet jest "KEEP / SELL"
     "tablet_jackpot": 12.0,           # ... i "JACKPOT"
     "whole_amounts": False,           # bez ułamków: 8.5 c -> w exaltach, (8.5 c) obok
@@ -60,7 +60,7 @@ DEFAULT_CONFIG = {
     "same_base": False,               # False = dowolna baza tego typu (np. każda Body Armour)
     "min_worth_listing_chaos": 1.0,   # poniżej tej ceny (w chaosach) "nie warto wystawiać"
     "status": "securable",            # securable = tylko Instant Buyout (handel asynchroniczny)
-    "config_version": 4,
+    "config_version": 5,
     "poesessid": "",                  # zwykle niepotrzebne; NIGDY nikomu nie podawaj
     "window_pos": None,               # [x, y] gdy okienko przypięte w jednym miejscu
     "show_market_items": False,       # pod ceną: podgląd przedmiotów z rynku (mody, ilvl)
@@ -367,6 +367,11 @@ def load_config() -> dict:
                 cfg["tablet_hotkey"] = "ctrl+f"
             cfg["config_version"] = 4
             save_config(cfg)
+        if stored.get("config_version", 1) < 5:  # v5: Ctrl+F w skrytce otwiera wyszukiwanie i psuje kopiowanie -> wracamy na Ctrl+G
+            if cfg.get("tablet_hotkey") == "ctrl+f":
+                cfg["tablet_hotkey"] = "ctrl+g"
+            cfg["config_version"] = 5
+            save_config(cfg)
     else:
         save_config(cfg)
     return cfg
@@ -534,8 +539,9 @@ def make_hotkey_hook(cfg: dict, fire, is_pressed, title=foreground_title, key_cf
         combo = (cfg.get(key_cfg) or "").strip()
         if not combo:  # skrót wyłączony
             return True
-        # Ctrl+F gra też używa (szukanie w skrytce / u handlarza): przepuszczamy klawisz, żeby działało dalej
-        passthrough = combo.lower().replace(" ", "") == "ctrl+f"
+        # Skrótu nie przepuszczamy do gry: np. Ctrl+F w skrytce otwiera pole wyszukiwania i kopiowanie
+        # przedmiotu przestaje działać (błąd z 2.1)
+        passthrough = False
         parts = [p.strip().lower() for p in combo.split("+")]  # czytane na bieżąco: zmiana w ustawieniach działa od razu
         key, mods = parts[-1], parts[:-1]
         if (event.name or "").lower() != key:
@@ -654,6 +660,40 @@ class Bridge(QObject):
     result = Signal(object)
     update_found = Signal(str, str)   # (wersja, adres strony pobierania)
     variants_done = Signal(object)    # (gen, html) ceny wariantów unikatu
+
+
+class WidthGrip(QWidget):
+    """Uchwyt w rogu: ciągnięcie zmienia tylko szerokość okienka (wysokość zawsze wg treści)."""
+
+    def __init__(self, owner):
+        super().__init__(owner)
+        self.owner = owner
+        self.setCursor(Qt.SizeHorCursor)
+        self.start = None
+
+    def paintEvent(self, e):
+        p = QPainter(self)
+        p.setPen(QPen(QColor(200, 185, 150, 170), 1.5))
+        w, h = self.width(), self.height()
+        for k in (4, 8, 12):
+            p.drawLine(w - k, h - 2, w - 2, h - k)
+
+    def mousePressEvent(self, e):
+        if e.button() == Qt.LeftButton:
+            self.start = (e.globalPosition().x(), self.owner.win_w)
+            e.accept()
+
+    def mouseMoveEvent(self, e):
+        if self.start is not None:
+            x0, w0 = self.start
+            self.owner.set_width(int(w0 + e.globalPosition().x() - x0))
+            e.accept()
+
+    def mouseReleaseEvent(self, e):
+        if self.start is not None:
+            self.start = None
+            self.owner.set_width(self.owner.win_w, final=True)
+            e.accept()
 
 
 class Overlay(QWidget):
@@ -959,13 +999,15 @@ class Overlay(QWidget):
         self.setMinimumWidth(WIN_W_MIN)
         self.setMaximumWidth(WIN_W_MAX)
         self.win_w = max(WIN_W_MIN, min(WIN_W_MAX, int(cfg.get("window_width", WIN_W))))
-        self.grip = QSizeGrip(self)
+        self.grip = WidthGrip(self)
         self.grip.setToolTip("Drag to resize the window")
         self.grip.setFixedSize(16, 16)
         self._save_w = QTimer(self, singleShot=True, interval=400)
         self._save_w.timeout.connect(self._store_width)
         self._refit = QTimer(self, singleShot=True, interval=60)
         self._refit.timeout.connect(self.fit)
+        self._live = QTimer(self, singleShot=True, interval=33)  # przy ciągnięciu uchwytu: max ~30 przeliczeń/s
+        self._live.timeout.connect(self._live_fit)
 
         self.history = collections.deque(maxlen=10)  # ostatnie sprawdzenia (tylko w pamięci)
         bridge.item_copied.connect(self.on_item)
@@ -1098,14 +1140,25 @@ class Overlay(QWidget):
         super().resizeEvent(e)
         self.grip.move(self.width() - self.grip.width() - 3, self.height() - self.grip.height() - 3)
         self.grip.raise_()
-        if self.isVisible() and not getattr(self, "_fitting", False) and self.width() != self.win_w:  # użytkownik ciągnie uchwyt
-            self.win_w = self.width()
-            if self.stats_lbl.isVisible():
-                self.stats_lbl.setFixedHeight(self.stats_height())
-            if self.last_trade and self.cfg.get("show_market_items", False):
-                self.render_listings(*self.last_trade)
+
+    def set_width(self, w: int, final: bool = False):
+        """Ciągnięcie uchwytu: nowa szerokość, przeliczenie układu najwyżej co 33 ms (nie przy każdym ruchu myszy)."""
+        w = max(WIN_W_MIN, min(WIN_W_MAX, w))
+        changed = w != self.win_w
+        self.win_w = w
+        if final:
+            self._live.stop()
+            self._live_fit(listings=True)
             self._save_w.start()
-            self._refit.start()  # zawijany tekst zmienia wysokość: dopasuj po puszczeniu uchwytu
+        elif changed and not self._live.isActive():
+            self._live.start()
+
+    def _live_fit(self, listings: bool = False):
+        if self.stats_lbl.isVisible():
+            self.stats_lbl.setFixedHeight(self.stats_height())
+        if listings and self.last_trade and self.cfg.get("show_market_items", False):
+            self.render_listings(*self.last_trade)  # cięższe: tylko po puszczeniu uchwytu
+        self.fit()
 
     # ---------------------------------------------------------- zdarzenia
     def mousePressEvent(self, e):  # przeciąganie za tło / tytuł
@@ -2496,6 +2549,13 @@ def main():
     waystones = tablet_check.WaystoneMods(ROOT)
 
     def on_tablet(text, reshow=False):
+        try:
+            rate_tablet(text, reshow)
+        except Exception:  # noqa: BLE001  błąd ma być widoczny na ekranie, a nie tylko w logu
+            traceback.print_exc()
+            tablet_win.show_error(QCursor.pos())
+
+    def rate_tablet(text, reshow=False):
         ws = waystones.evaluate(text)
         if ws.is_waystone:  # ten sam skrót: Waystone = liczba modów (bez trade)
             tablet_win.show_waystone(ws, QCursor.pos())
